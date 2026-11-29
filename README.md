@@ -43,10 +43,10 @@ npm ci
 npm pack
 ```
 
-The `prepack` hook builds the library and produces `koma-ui-core-0.3.0.tgz` in the repository root. In the consuming project's directory, install that tarball using its **absolute path** (replace the example path with your own; Windows paths such as `C:/projects/koma-ui/koma-ui-core-0.3.0.tgz` also work):
+The `prepack` hook builds the library. In the consuming project's directory, install the tarball using its absolute path. Substitute the filename printed by `npm pack` and the path to your checkout.
 
 ```sh
-npm install /absolute/path/to/koma-ui/koma-ui-core-0.3.0.tgz
+npm install /absolute/path/to/koma-ui/koma-ui-core-0.3.1.tgz
 ```
 
 Import only the component you use, plus the theme tokens:
@@ -183,7 +183,7 @@ To build a standalone executable for the current platform, run `go build -o bin/
 
 ### Publish to npm (maintainers)
 
-Publishing still requires an npm account with permission to publish the `@koma-ui` scope. Before any public release, maintainers must confirm scope ownership, package contents, and the intended license; this repository currently has **no license file**. Do not treat these commands or a successful local pack as evidence of publication.
+Publishing requires an npm account with permission to publish to the `@koma-ui` scope.
 
 ```sh
 npm ci
@@ -224,7 +224,9 @@ Import this repository in Vercel and use the repository root. The checked-in `ve
 
 The library targets modern browsers with Custom Elements, Shadow DOM, `ElementInternals`, native dialog/popover, and Web Animations support. No lossy form or DOM polyfills are included. Table and Tree are not virtualized; Upload selects local files but does not upload them. The component registry is client-side, not an SSR renderer.
 
-**No license file is provided.** Public repository visibility alone does not grant permission to reuse or redistribute the code.
+### License
+
+KOMA UI is available under the [MIT License](./LICENSE).
 
 ## 简体中文
 
@@ -263,10 +265,10 @@ npm ci
 npm pack
 ```
 
-`prepack` 会构建组件库，并在仓库根目录生成 `koma-ui-core-0.3.0.tgz`。进入消费项目目录，用 tarball 的**绝对路径**安装（请替换为实际路径；Windows 也可使用 `C:/projects/koma-ui/koma-ui-core-0.3.0.tgz` 这样的路径）：
+`prepack` 会构建组件库。进入使用组件库的项目目录，用 tarball 的绝对路径安装。请使用 `npm pack` 打印的文件名和本地仓库的实际路径。
 
 ```sh
-npm install /absolute/path/to/koma-ui/koma-ui-core-0.3.0.tgz
+npm install /absolute/path/to/koma-ui/koma-ui-core-0.3.1.tgz
 ```
 
 只导入所需组件和主题 tokens：
@@ -403,7 +405,7 @@ go run .
 
 ### 发布到 npm（维护者）
 
-发布仍需登录具有 `@koma-ui` scope 发布权限的 npm 账号。公开发布前，维护者必须确认 scope 归属、打包内容和许可证；本仓库目前**没有许可证文件**。以下命令或本地打包成功均不代表已经发布。
+发布需要登录具备 `@koma-ui` scope 发布权限的 npm 账号。
 
 ```sh
 npm ci
@@ -444,4 +446,6 @@ npm run test:visual
 
 组件面向支持 Custom Elements、Shadow DOM、`ElementInternals`、原生 dialog/popover 和 Web Animations 的现代浏览器；不提供有损表单或 DOM polyfill。Table 与 Tree 不做虚拟化；Upload 只在本地选择文件，不负责上传。组件注册在客户端进行，不是 SSR 渲染器。
 
-**仓库暂未提供许可证文件。** 仓库公开不等于授予代码复用或再分发许可。
+### 许可证
+
+KOMA UI 采用 [MIT 许可证](./LICENSE)。

@@ -1,7 +1,8 @@
 {
   "name": "@koma-ui/core",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Expressive, framework-independent controls. Quiet at rest, alive in your hands.",
+  "license": "MIT",
   "type": "module",
   "workspaces": [
     "examples/react",
