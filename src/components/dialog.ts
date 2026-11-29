@@ -1,9 +1,10 @@
 import { KomaElement, define } from '../core/element.js';
+import { animateMotion, cancelMotion, richMotion } from '../core/motion.js';
 
 let dialogSequence = 0;
 
 export class KomaDialog extends KomaElement {
-  static observedAttributes = ['open', 'heading', 'description', 'label', 'aria-label'];
+  static observedAttributes = ['open', 'heading', 'description', 'label', 'aria-label', 'motion', 'disabled'];
 
   private readonly headingId = `koma-dialog-heading-${++dialogSequence}`;
   private readonly descriptionId = `koma-dialog-description-${dialogSequence}`;
@@ -13,16 +14,18 @@ export class KomaDialog extends KomaElement {
 
   protected override styles = `
     :host { display: block; }
-    dialog { width: min(640px, calc(100vw - 24px)); max-width: calc(100vw - 24px); max-height: calc(100dvh - 24px); margin: auto; padding: 0; border: 1.5px solid var(--_ink); border-radius: var(--_radius); background: var(--_paper); color: var(--_ink); box-shadow: 4px 4px 0 var(--_accent); overflow: hidden; }
-    dialog::backdrop { background: rgb(32 40 32 / .48); }
-    .surface { display: flex; max-height: calc(100dvh - 24px); flex-direction: column; }
-    .header { display: flex; align-items: start; gap: 12px; padding: 18px 20px 8px; }
-    h2 { flex: 1; margin: 0; font-size: 20px; line-height: 1.25; }
+    dialog { width: min(640px, calc(100vw - 24px)); max-width: calc(100vw - 24px); max-height: calc(100dvh - 24px); margin: auto; padding: 0; border: 1.5px solid var(--_ink); border-radius: var(--_radius); background: var(--_paper); color: var(--_ink); box-shadow: 4px 4px 0 var(--_accent), 0 18px 56px rgb(0 0 0 / .16); overflow: hidden; transform-origin: 50% 22%; }
+    dialog::backdrop { background: rgb(20 28 22 / .46); backdrop-filter: blur(2px); }
+    .surface { position: relative; display: flex; max-height: calc(100dvh - 24px); flex-direction: column; }
+    .surface::before { content: ''; position: absolute; pointer-events: none; inset: 0 20px auto; height: 3px; background: linear-gradient(90deg, var(--_accent) 0 38px, var(--_line) 38px 100%); }
+    .header { display: flex; align-items: start; gap: 12px; padding: 20px 20px 8px; }
+    h2 { flex: 1; margin: 0; padding-top: 5px; font-size: 20px; line-height: 1.25; letter-spacing: -.025em; }
     .description { margin: 0; padding: 0 20px 12px; color: var(--_muted); }
-    .body { min-height: 0; overflow: auto; padding: 8px 20px 20px; }
-    .footer { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; padding: 12px 20px 18px; border-top: 1px solid var(--_line); }
-    .close { flex: none; min-width: 44px; min-height: 44px; border: 1px solid var(--_line); border-radius: 8px; background: transparent; cursor: pointer; }
-    .close:hover { border-color: var(--_ink); background: color-mix(in srgb, var(--_accent) 38%, transparent); }
+    .body { min-height: 0; overflow: auto; padding: 8px 20px 20px; overscroll-behavior: contain; }
+    .footer { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; padding: 14px 20px 18px; border-top: 1px solid var(--_line); background: linear-gradient(color-mix(in srgb, var(--_accent) 7%, transparent), transparent 14px); }
+    .close { flex: none; min-width: 44px; min-height: 44px; border: 1px solid var(--_line); border-radius: 5px 8px 5px 8px; background: var(--_paper); font-size: 24px; line-height: 1; cursor: pointer; }
+    .close:hover { border-color: var(--_ink); background: color-mix(in srgb, var(--_accent) 32%, var(--_paper)); box-shadow: 2px 2px 0 var(--_ink); }
+    .close:active { box-shadow: inset 1px 1px 0 var(--_ink); }
     @media (max-width: 480px) {
       dialog { width: calc(100vw - 16px); max-width: calc(100vw - 16px); max-height: calc(100dvh - 16px); }
       .surface { max-height: calc(100dvh - 16px); }
@@ -40,6 +43,7 @@ export class KomaDialog extends KomaElement {
 
   protected override bind(): void {
     const dialog = this.query<HTMLDialogElement>('dialog');
+    this.listen(document, 'koma:motionchange', () => cancelMotion(this.root));
     this.listen(dialog, 'cancel', event => {
       event.preventDefault();
       const cancel = new CustomEvent('cancel', { bubbles: true, composed: true, cancelable: true });
@@ -104,8 +108,28 @@ export class KomaDialog extends KomaElement {
       dialog.returnValue = '';
       dialog.showModal();
       this.nativeOpen = true;
+      if (!this.disabled && navigator.userActivation.isActive) this.present();
     } else if (!desired && dialog.open) {
       this.close();
+    }
+  }
+
+  override attributeChangedCallback(name?: string, oldValue?: string | null, newValue?: string | null): void {
+    if (this.mounted) cancelMotion(this.root);
+    super.attributeChangedCallback(name, oldValue, newValue);
+  }
+
+  protected present(): void {
+    const full = richMotion(this);
+    animateMotion(this, this.query('dialog'), full ? [
+      { transform: 'perspective(1100px) translateY(10px) rotateX(-6deg)', boxShadow: '1px 1px 0 var(--_accent), 0 8px 24px rgb(0 0 0 / .1)' },
+      { transform: 'perspective(1100px) translateY(-1px) rotateX(.6deg)', offset: .72 },
+      { transform: 'none', boxShadow: '4px 4px 0 var(--_accent), 0 18px 56px rgb(0 0 0 / .16)' },
+    ] : [{ transform: 'translateY(3px)' }, { transform: 'none' }], { duration: full ? 330 : 140, easing: 'cubic-bezier(.2,.75,.25,1)' });
+    animateMotion(this, this.query('h2'), [{ transform: `translateY(${full ? 4 : 1}px)`, opacity: .84 }, { transform: 'none', opacity: 1 }], { duration: full ? 240 : 120, easing: 'ease-out' });
+    if (full) {
+      animateMotion(this, this.query('.body'), [{ transform: 'translateY(5px)', opacity: .88 }, { transform: 'none', opacity: 1 }], { duration: 280, delay: 35, fill: 'backwards', easing: 'ease-out' });
+      animateMotion(this, this.query('.description'), [{ opacity: .8 }, { opacity: 1 }], { duration: 210, delay: 20, fill: 'backwards', easing: 'ease-out' });
     }
   }
 
@@ -134,6 +158,7 @@ export class KomaDialog extends KomaElement {
   }
 
   close(returnValue = ''): void {
+    if (this.mounted) cancelMotion(this.root);
     this.returnValueState = String(returnValue);
     const dialog = this.mounted ? this.query<HTMLDialogElement>('dialog') : undefined;
     if (dialog?.open) {
@@ -155,6 +180,7 @@ export class KomaDialog extends KomaElement {
   }
 
   override disconnectedCallback(): void {
+    cancelMotion(this.root);
     super.disconnectedCallback();
     this.nativeOpen = false;
     this.returnTarget = undefined;

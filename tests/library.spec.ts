@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import type { KomaInput, KomaSlider, KomaRadio, KomaRating, KomaProgress, KomaToast } from '../src/index.js';
+import type { KomaInput, KomaSlider, KomaSwitch, KomaRadio, KomaRating, KomaProgress, KomaToast } from '../src/index.js';
 
 declare global {
   interface Window { fixtureEvents: { id: string; type: string }[] }
@@ -216,6 +216,131 @@ test('slotted tooltip targets retain their label and accessible description', as
   await page.keyboard.press('Escape');
   await expect(page.locator('#slotted-tooltip').getByRole('tooltip')).toBeHidden();
   await expect(target).toBeFocused();
+});
+
+test('motion disabled during a held button press restores its pose without duplicating form activation', async ({ page }) => {
+  await fixture(page);
+  await page.locator('#settings').evaluate(form => form.addEventListener('submit', () => window.fixtureEvents.push({ id: 'settings', type: 'submit' })));
+  const button = page.locator('#submit').getByRole('button');
+  const bounds = (await button.boundingBox())!;
+  await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+  await page.mouse.down();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(button).toHaveCSS('transform', 'none');
+  await page.mouse.up();
+  await expect(page.locator('#submission')).toHaveText(JSON.stringify(defaults));
+  await button.focus();
+  await page.keyboard.press('Space');
+  await expect.poll(() => page.evaluate(() => window.fixtureEvents.filter(event => event.type === 'submit').length)).toBe(2);
+});
+
+test('gel switch reversal commits immediately while property writes and reset remain quiet', async ({ page }) => {
+  await fixture(page);
+  const host = page.locator('#notifications');
+  const control = host.getByRole('switch');
+  await control.click();
+  expect(await formValues(page)).not.toHaveProperty('notifications');
+  await control.click();
+  await expect(control).toBeChecked();
+  expect((await formValues(page)).notifications).toBe('on');
+  await host.evaluate(element => {
+    const toggle = element as KomaSwitch; // The fixture registers this custom element before use.
+    toggle.checked = false;
+  });
+  await expect(control).not.toBeChecked();
+  expect(await formValues(page)).not.toHaveProperty('notifications');
+  await page.locator('#reset').getByRole('button').click();
+  await expect(control).toBeChecked();
+  await expect.poll(() => formValues(page)).toEqual(defaults);
+  expect(await page.evaluate(() => window.fixtureEvents.filter(event => event.id === 'notifications' && event.type === 'change').length)).toBe(2);
+});
+
+test('slider remains native during fast movement, quiet writes and reconnection', async ({ page }) => {
+  await fixture(page);
+  const host = page.locator('#volume');
+  const control = host.getByRole('slider');
+  const box = (await control.boundingBox())!;
+  const start = box.x + 14 + (35 - 10) / 80 * (box.width - 28);
+  await page.mouse.move(start, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width - 15, box.y + box.height / 2, { steps: 4 });
+  expect(Number((await formValues(page)).volume)).toBeGreaterThan(35);
+  await page.mouse.up();
+  await expect.poll(() => host.evaluate(element => {
+    const range = element.shadowRoot!.querySelector('input')!;
+    const visual = element.shadowRoot!.querySelector('.thumb-wrap')!.getBoundingClientRect();
+    const native = range.getBoundingClientRect();
+    const expected = native.left + 14 + (range.valueAsNumber - Number(range.min)) / (Number(range.max) - Number(range.min)) * (native.width - 28);
+    return Math.abs(visual.left + visual.width / 2 - expected);
+  })).toBeLessThan(.1);
+  await expect(host.locator('.wake')).toHaveCSS('opacity', '0');
+  await host.evaluate(element => {
+    const slider = element as KomaSlider; // Registered fixture element; setting value must stay silent.
+    slider.value = 15;
+  });
+  await expect(control).toHaveValue('15');
+  await expect(host.locator('output')).toHaveText('15');
+  expect((await formValues(page)).volume).toBe('15');
+  await host.evaluate(element => { const parent = element.parentElement!; element.remove(); parent.append(element); });
+  await control.focus();
+  await page.keyboard.press('ArrowRight');
+  expect((await formValues(page)).volume).toBe('20');
+  expect(await page.evaluate(() => window.fixtureEvents.filter(event => event.id === 'volume' && event.type === 'change').length)).toBe(2);
+});
+
+test('reducing motion mid-selection keeps committed values and resets silent', async ({ page }) => {
+  await fixture(page);
+  await page.locator('#terms').getByRole('checkbox').uncheck();
+  await page.locator('#plan').getByRole('radio', { name: '团队', exact: true }).check();
+  await page.locator('#rating').getByRole('radio').nth(4).check();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const committed = { email: defaults.email, notifications: 'on', volume: '35', plan: 'team', rating: '5' };
+  expect(await formValues(page)).toEqual(committed);
+  expect(await page.evaluate(() => document.getAnimations().filter(animation => animation.playState === 'running').length)).toBe(0);
+  for (const id of ['terms', 'plan', 'rating']) {
+    expect(await page.evaluate(id => window.fixtureEvents.filter(event => event.id === id && event.type === 'change').length, id)).toBe(1);
+  }
+  await page.locator('#settings').evaluate(form => HTMLFormElement.prototype.reset.call(form));
+  expect(await formValues(page)).toEqual(defaults);
+  expect(await page.evaluate(() => window.fixtureEvents.filter(event => event.type === 'change').length)).toBe(3);
+  await expect(page.locator('#terms').getByRole('checkbox')).toBeChecked();
+  await expect(page.locator('#plan').getByRole('radio', { name: '个人', exact: true })).toBeChecked();
+  await expect(page.locator('#rating').getByRole('radio').nth(2)).toBeChecked();
+});
+
+test('tabs retain the selected draft and its listeners through insertion and reordering', async ({ page }) => {
+  await fixture(page);
+  const tabs = page.locator('#tabs');
+  await tabs.evaluate(element => {
+    const panel = element.querySelector('section[value="one"]')!;
+    const input = document.createElement('input');
+    input.setAttribute('aria-label', '保留的草稿');
+    const action = document.createElement('button');
+    action.type = 'button';
+    action.textContent = '草稿操作';
+    let clicks = 0;
+    action.addEventListener('click', () => (element as HTMLElement).dataset.draftClicks = String(++clicks));
+    panel.append(input, action);
+  });
+  await tabs.getByRole('textbox', { name: '保留的草稿' }).fill('不要丢失这份草稿');
+  await tabs.evaluate(element => {
+    const extra = document.createElement('section');
+    extra.setAttribute('label', '新增面板');
+    extra.setAttribute('value', 'extra');
+    extra.textContent = '后来插入的内容';
+    element.prepend(extra);
+    element.append(element.querySelector('section[value="one"]')!);
+  });
+  await expect(tabs.getByRole('tab', { name: '预览', exact: true })).toHaveAttribute('aria-selected', 'true');
+  await expect(tabs.getByRole('textbox', { name: '保留的草稿' })).toHaveValue('不要丢失这份草稿');
+  await tabs.getByRole('tab', { name: '代码', exact: true }).click();
+  await expect(tabs.getByRole('textbox', { name: '保留的草稿' })).toBeHidden();
+  await tabs.getByRole('tab', { name: '预览', exact: true }).click();
+  await tabs.evaluate(element => element.setAttribute('motion', 'off'));
+  await expect(tabs.getByRole('textbox', { name: '保留的草稿' })).toHaveValue('不要丢失这份草稿');
+  await tabs.getByRole('button', { name: '草稿操作', exact: true }).click();
+  await expect(tabs).toHaveAttribute('data-draft-clicks', '1');
+  expect(await page.evaluate(() => window.fixtureEvents.filter(event => event.id === 'tabs' && event.type === 'change').length)).toBe(2);
 });
 
 for (const width of [1440, 390]) {

@@ -1,0 +1,32 @@
+name: Library quality
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  chromium-windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    env:
+      KOMA_BROWSER_CHANNEL: chrome
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.19.0'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install chrome
+      - run: npm run check
+      - run: npm run build
+      - run: npm test -- --workers=2
+      - run: npm pack --dry-run
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: browser-failures
+          path: |
+            playwright-report/
+            test-results/

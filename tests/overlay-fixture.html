@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KOMA overlay consumer fixtures</title>
+  <script type="module" src="/dist/index.js"></script>
+  <style>
+    body { margin: 24px; font: 14px system-ui; }
+    .row { display: flex; flex-wrap: wrap; align-items: center; gap: 24px; margin-block: 24px; }
+    #outside { margin-block-start: 180px; }
+    .long-content { min-block-size: 1400px; }
+  </style>
+</head>
+<body>
+  <button id="open-drawer" type="button">打开抽屉</button>
+  <koma-drawer id="drawer" heading="编辑本地说明" description="保留输入与焦点。" placement="end">
+    <label>抽屉输入 <input id="drawer-input" value="原始说明"></label>
+    <button id="drawer-save" type="button">返回本地结果</button>
+    <div class="long-content">长内容用于检查独立滚动与视口限制。</div>
+    <button id="drawer-cancel" slot="footer" type="button">取消编辑</button>
+  </koma-drawer>
+  <div class="row">
+    <koma-popconfirm id="confirmation" heading="确认本地说明？" description="只有调用方决定是否修改说明。" confirm-label="确认选择" cancel-label="保持原样" danger>
+      <button id="confirm-trigger" type="button" slot="trigger">打开确认</button>
+      <label>确认片输入 <input id="confirmation-input" value="保留这段文字"></label>
+    </koma-popconfirm>
+    <koma-popconfirm id="ordinary" heading="普通确认" label="普通触发器"></koma-popconfirm>
+  </div>
+  <button id="outside" type="button">外部操作</button>
+  <output id="local-result">尚未确认</output>
+  <script type="module">
+    import { setMotion } from '/dist/index.js';
+    window.overlayMotion = setMotion;
+    window.overlayEvents = [];
+    for (const type of ['close', 'cancel', 'confirm', 'toggle']) document.addEventListener(type, event => {
+      if (event.target.localName === 'koma-drawer' || event.target.localName === 'koma-popconfirm') {
+        window.overlayEvents.push({ id: event.target.id, type, detail: event.detail });
+      }
+    });
+    document.querySelector('#open-drawer').addEventListener('click', () => document.querySelector('#drawer').showModal());
+    document.querySelector('#drawer-save').addEventListener('click', () => document.querySelector('#drawer').close('local-choice'));
+    document.querySelector('#drawer-cancel').addEventListener('click', () => document.querySelector('#drawer').close());
+    document.querySelector('#drawer-input').addEventListener('input', () => { document.body.dataset.drawerEdited = 'yes'; });
+    document.querySelector('#confirmation').addEventListener('confirm', event => {
+      if (document.body.dataset.holdConfirmation === 'yes') event.preventDefault();
+      else document.querySelector('#local-result').textContent = '调用方记录了本地确认';
+    });
+  </script>
+</body>
+</html>

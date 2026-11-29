@@ -1,6 +1,9 @@
 import {
   type KomaButton,
+  type KomaDialog,
+  type KomaDrawer,
   type KomaCheckbox,
+  type KomaMenuSelectDetail,
   type KomaInput,
   type KomaProgress,
   type KomaRadio,
@@ -14,6 +17,7 @@ import {
 } from '../src/index.js';
 import { examples, categoryLabels, type Category, type Example } from './catalog.js';
 import { bindWorkbench } from './workbench.js';
+import { initializeDataExamples } from './data-catalog.js';
 
 
 function find<T extends Element>(selector: string): T {
@@ -22,12 +26,19 @@ function find<T extends Element>(selector: string): T {
   return element;
 }
 
-const grid = find<HTMLDivElement>('#component-grid');
+const grid = find<HTMLDivElement>('#gallery-component-grid');
+const motionGrid = find<HTMLDivElement>('#motion-grid');
+const motionStudies: Record<string, { label: string; hint: string }> = {
+  button: { label: '01 / STAMP', hint: '按住蓄力，松开落印。成功收尾可以单独试。' },
+  switch: { label: '02 / GEL', hint: '来回切换，看看胶冻如何拉伸和收住。' },
+  slider: { label: '03 / COMET', hint: '慢慢拖，再快速甩一下。速度决定尾迹。' },
+};
 
 // These previews are authored static markup, never interpolated user input.
 examples.forEach((example, index) => {
   const card = document.createElement('article');
-  card.className = `component-card card-${example.id}`;
+  const study = motionStudies[example.id];
+  card.className = `component-card card-${example.id}${study ? ' motion-card' : ''}`;
   card.id = `component-${example.id}`;
   card.setAttribute('aria-labelledby', `title-${example.id}`);
   card.dataset.component = example.id;
@@ -35,7 +46,7 @@ examples.forEach((example, index) => {
   header.className = 'card-heading';
   const number = document.createElement('span');
   number.className = 'card-number';
-  number.textContent = String(index + 1).padStart(2, '0');
+  number.textContent = study ? study.label : String(index + 1).padStart(2, '0');
   const name = document.createElement('h3');
   name.id = `title-${example.id}`;
   name.textContent = example.name;
@@ -46,6 +57,12 @@ examples.forEach((example, index) => {
   const preview = document.createElement('div');
   preview.className = 'card-preview';
   preview.innerHTML = example.preview;
+  if (study) {
+    const hint = document.createElement('p');
+    hint.className = 'gesture-hint';
+    hint.textContent = study.hint;
+    preview.append(hint);
+  }
   const copy = document.createElement('div');
   copy.className = 'card-copy';
   const title = document.createElement('h4');
@@ -69,17 +86,97 @@ examples.forEach((example, index) => {
   const details = document.createElement('button');
   details.type = 'button';
   details.className = 'details-button';
-  details.textContent = `${example.states.length} 组状态 ↗`;
+  const detailsArrow = document.createElement('span');
+  detailsArrow.setAttribute('aria-hidden', 'true');
+  detailsArrow.textContent = ' ↗';
+  details.append('状态与用法', detailsArrow);
   details.setAttribute('aria-label', `探索 ${example.name} 的状态与用法`);
   details.addEventListener('click', () => openDetails(example, details));
   footer.append(status, details, code);
   card.append(header, preview, copy, footer);
-  grid.append(card);
+  (study ? motionGrid : grid).append(card);
 });
+initializeDataExamples(grid);
 
 function status(id: string, message: string): void {
   find<HTMLElement>(`#status-${id}`).textContent = message;
 }
+
+document.addEventListener('select', event => {
+  if (!(event instanceof CustomEvent) || !(event.target instanceof Element) || !event.target.matches('koma-menu')) return;
+  const selection = event as CustomEvent<KomaMenuSelectDetail>;
+  const value = selection.detail.value || selection.detail.item.textContent?.trim() || '未命名命令';
+  const card = event.target.closest<HTMLElement>('[data-component]');
+  if (card?.dataset.component) status(card.dataset.component, `select · ${value}；仅演示命令选择`);
+});
+
+document.addEventListener('click', event => {
+  const target = event.target instanceof Element ? event.target.closest('[data-tag-restore]') : null;
+  target?.closest('.tag-demo')?.querySelectorAll('koma-tag').forEach(tag => tag.show());
+});
+
+document.addEventListener('click', event => {
+  if (event.defaultPrevented) return;
+  const button = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('.study-action, [data-list-read]') : null;
+  const study = button?.closest<HTMLElement>('.material-study');
+  if (!button || !study) return;
+  if (button.hasAttribute('data-icon-cycle')) {
+    const icon = study.querySelector('koma-icon[data-study-icon]');
+    const shapes = [{ name: 'calendar', label: '日历图标' }, { name: 'file', label: '文件图标' }, { name: 'check', label: '勾线图标' }];
+    const next = shapes[(shapes.findIndex(shape => shape.name === icon?.getAttribute('name')) + 1) % shapes.length];
+    icon?.setAttribute('name', next.name);
+    icon?.setAttribute('label', next.label);
+  } else if (button.hasAttribute('data-type-level')) {
+    const heading = study.querySelector('[data-study-type]');
+    heading?.setAttribute('level', heading.getAttribute('level') === '3' ? '2' : '3');
+  } else if (button.hasAttribute('data-divider-orientation')) {
+    const divider = study.querySelector('koma-divider');
+    divider?.setAttribute('orientation', divider.getAttribute('orientation') === 'vertical' ? 'horizontal' : 'vertical');
+  } else if (button.hasAttribute('data-layout-gap')) {
+    const space = study.querySelector('koma-space[data-study-space]');
+    space?.setAttribute('gap', space.getAttribute('gap') === 'sm' ? 'lg' : 'sm');
+  } else if (button.hasAttribute('data-layout-direction')) {
+    const flex = study.querySelector('koma-flex[data-study-flex]');
+    flex?.setAttribute('direction', flex.getAttribute('direction') === 'row' ? 'column' : 'row');
+  } else if (button.hasAttribute('data-layout-columns')) {
+    const grid = study.querySelector('koma-grid[data-study-grid]');
+    grid?.setAttribute('columns', grid.getAttribute('columns') === '3' ? '2' : '3');
+  } else if (button.hasAttribute('data-image-state')) {
+    const image = study.querySelector('koma-image[data-study-image]');
+    const failed = 'data:image/png,not-an-image';
+    image?.setAttribute('src', image.getAttribute('src') === failed ? image.getAttribute('data-example-src') || '' : failed);
+  } else if (button.hasAttribute('data-loading-motion')) {
+    const loading = study.querySelector('koma-loading');
+    loading?.setAttribute('motion', loading.getAttribute('motion') === 'off' ? 'full' : 'off');
+  } else if (button.hasAttribute('data-empty-visibility')) {
+    const empty = study.querySelector<HTMLElement>('koma-empty');
+    if (empty) empty.hidden = !empty.hidden;
+  } else if (button.hasAttribute('data-list-loading')) {
+    const list = study.querySelector('koma-list');
+    if (list) list.loading = !list.loading;
+  } else if (button.hasAttribute('data-list-read')) {
+    const read = button.getAttribute('aria-pressed') !== 'true';
+    button.setAttribute('aria-pressed', String(read));
+    button.textContent = read ? '这行已在本页标记（点此撤销）' : '在本页标记这行已读';
+  }
+});
+
+document.addEventListener('submit', event => {
+  const form = event.target;
+  if (!(form instanceof HTMLFormElement) || !form.hasAttribute('data-form-study')) return;
+  event.preventDefault();
+  const output = form.querySelector('[data-form-study-output]');
+  if (output) output.textContent = `本地读取：${JSON.stringify(Object.fromEntries(new FormData(form)))}`;
+});
+document.addEventListener('reset', event => {
+  const form = event.target;
+  if (!(form instanceof HTMLFormElement) || !form.hasAttribute('data-form-study')) return;
+  setTimeout(() => {
+    if (event.defaultPrevented || !form.isConnected) return;
+    const output = form.querySelector('[data-form-study-output]');
+    if (output) output.textContent = '已恢复默认值；没有发送或保存数据。';
+  }, 0);
+});
 
 const toast = find<KomaToast>('#gallery-toast');
 let launchCount = 0;
@@ -87,16 +184,14 @@ const launch = find<KomaButton>('#hero-launch');
 launch.addEventListener('click', () => {
   launchCount += 1;
   find<HTMLElement>('#hero-status').textContent = `第 ${launchCount} 次回应，收到了。只在本页演示，不会发送任何数据。`;
-  launch.done();
-  toast.show('刚刚好的一次回应。欢迎来 KOMA 玩。', { variant: 'success', duration: 3500 });
+  toast.show('落印动作已演示。切换和快拖也各有手感。', { variant: 'info', duration: 3500 });
 });
 
 const primary = find<KomaButton>('#demo-button');
 let confirmed = 0;
 primary.addEventListener('click', () => {
   confirmed += 1;
-  status('button', `本地确认 ${confirmed} 次 · 已调用 done()`);
-  primary.done();
+  status('button', `第 ${confirmed} 次落印 · 仅演示点击，不代表业务成功`);
 });
 find<KomaButton>('#demo-secondary').addEventListener('click', () => {
   status('button', '次按钮已点击 · 不执行确认操作');
@@ -181,12 +276,18 @@ const filterButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[
 function filterExamples(): void {
   const query = search.value.trim().toLocaleLowerCase('zh-CN');
   let count = 0;
+  let studiesVisible = false;
   examples.forEach((example) => {
     const searchable = `${example.name} ${example.title} ${example.description} ${example.keywords}`.toLocaleLowerCase('zh-CN');
     const visible = (category === 'all' || example.category === category) && (!query || searchable.includes(query));
     find<HTMLElement>(`#component-${example.id}`).hidden = !visible;
-    if (visible) count += 1;
+    if (visible) {
+      count += 1;
+      if (motionStudies[example.id]) studiesVisible = true;
+    }
   });
+  find<HTMLElement>('#motion-studies').hidden = count === 0;
+  motionGrid.hidden = !studiesVisible;
   filterButtons.forEach((button) => {
     const active = button.dataset.category === category;
     button.classList.toggle('is-active', active);
@@ -244,6 +345,13 @@ motionControl.addEventListener('change', () => {
   document.documentElement.dataset.motion = level;
   storePreference('koma-gallery-motion', level);
   pageStatus.textContent = `动效已设为${motionControl.selectedOptions[0]?.textContent}，始终尊重系统减少动态效果设置。`;
+});
+
+const studySpeed = find<HTMLSelectElement>('#study-speed');
+studySpeed.addEventListener('change', () => {
+  const slow = studySpeed.value === '0.35';
+  for (const preview of [motionGrid, grid, toast, find<HTMLElement>('#detail-preview')]) preview.style.setProperty('--koma-motion-rate', slow ? '.35' : '1');
+  find<HTMLElement>('#study-speed-note').textContent = slow ? '下一次操作以 0.35× 慢放，数值和表单仍立即生效。' : '展示区和状态预览可反复操作；慢放不影响组合工作台。';
 });
 
 const dialog = find<HTMLDialogElement>('#code-dialog');
@@ -338,6 +446,7 @@ const detailTabs = find<HTMLElement>('#detail-states');
 const detailPreview = find<HTMLElement>('#detail-preview');
 let detailExample: Example | undefined;
 let detailTrigger: HTMLButtonElement | undefined;
+let pendingPreviewNavigation: { target: HTMLElement; hash: string } | undefined;
 
 function selectDetailState(index: number, focus = false): void {
   const state = detailExample?.states[index];
@@ -349,6 +458,7 @@ function selectDetailState(index: number, focus = false): void {
   });
   // Authored component examples only; never user-provided HTML.
   detailPreview.innerHTML = state.html;
+  initializeDataExamples(detailPreview);
   detailPreview.setAttribute('aria-labelledby', `detail-state-${index}`);
   find<HTMLElement>('#detail-note').textContent = state.note;
 }
@@ -356,6 +466,7 @@ function selectDetailState(index: number, focus = false): void {
 function openDetails(example: Example, trigger: HTMLButtonElement): void {
   detailExample = example;
   detailTrigger = trigger;
+  pendingPreviewNavigation = undefined;
   find<HTMLElement>('#detail-title').textContent = example.name;
   find<HTMLElement>('#detail-description').textContent = example.description;
   find<HTMLElement>('#detail-tag').textContent = `<koma-${example.id}>`;
@@ -402,8 +513,48 @@ detailTabs.addEventListener('keydown', event => {
 });
 find<HTMLButtonElement>('#close-details').addEventListener('click', () => detailDialog.close());
 detailDialog.addEventListener('close', () => {
+  if (detailDialog.open) return;
+  const navigation = pendingPreviewNavigation;
+  pendingPreviewNavigation = undefined;
   detailPreview.replaceChildren();
-  detailTrigger?.focus();
+  if (!navigation?.target.isConnected) {
+    detailTrigger?.focus();
+    return;
+  }
+  if (location.hash !== navigation.hash) location.hash = navigation.hash;
+  navigation.target.scrollIntoView({ block: 'start', behavior: 'instant' });
+  const focus = navigation.target.querySelector<HTMLElement>('h1, h2, h3') || navigation.target;
+  if (!focus.hasAttribute('tabindex')) {
+    focus.tabIndex = -1;
+    focus.addEventListener('blur', () => {
+      if (focus.getAttribute('tabindex') === '-1') focus.removeAttribute('tabindex');
+    }, { once: true });
+  }
+  focus.focus({ preventScroll: true });
+});
+
+document.addEventListener('click', event => {
+  if (!(event instanceof MouseEvent) || event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+  const path = event.composedPath();
+  const anchor = path.find((node): node is HTMLAnchorElement => node instanceof HTMLAnchorElement);
+  if (!anchor?.hasAttribute('href') || anchor.hasAttribute('download') || (anchor.target && anchor.target.toLowerCase() !== '_self')) return;
+  let destination: URL;
+  try { destination = new URL(anchor.href, document.baseURI); } catch { return; }
+  if (destination.origin !== location.origin || destination.pathname !== location.pathname || destination.search !== location.search || !destination.hash) return;
+  let id: string;
+  try { id = decodeURIComponent(destination.hash.slice(1)); } catch { return; }
+  const target = document.getElementById(id);
+  if (!target) return;
+  const card = target.closest<HTMLElement>('article[data-component]');
+  if (card?.hidden) {
+    category = 'all';
+    search.value = '';
+    filterExamples();
+  }
+  if (!detailDialog.open || !path.includes(detailDialog) || detailDialog.contains(target)) return;
+  event.preventDefault();
+  pendingPreviewNavigation = { target, hash: destination.hash };
+  detailDialog.close();
 });
 detailDialog.addEventListener('click', event => {
   if (event.target !== detailDialog) return;
@@ -415,10 +566,22 @@ find<HTMLButtonElement>('#detail-code').addEventListener('click', event => {
 });
 
 document.addEventListener('click', event => {
-  const target = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-dialog-open], [data-dialog-close], [data-toast], [data-popover-message]') : null;
+  const target = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-badge-cycle], [data-alert-show], [data-stamp-done], [data-dialog-open], [data-dialog-close], [data-toast], [data-popover-message]') : null;
   if (!target) return;
-  if (target.hasAttribute('data-dialog-open')) target.closest('.overlay-example')?.querySelector('koma-dialog')?.showModal();
-  else if (target.hasAttribute('data-dialog-close')) target.closest('koma-dialog')?.close(target.getAttribute('data-dialog-close') || '');
+  if (target.hasAttribute('data-badge-cycle')) {
+    const badge = target.closest('.badge-demo')?.querySelector('[data-live-badge]');
+    if (!badge) return;
+    const completed = badge.getAttribute('variant') !== 'success';
+    badge.setAttribute('variant', completed ? 'success' : 'accent');
+    badge.textContent = completed ? '示例完成' : '制作中';
+    status('badge', '仅切换本地标签样式，不代表真实任务状态');
+  } else if (target.hasAttribute('data-alert-show')) target.closest('.alert-demo')?.querySelector('koma-alert')?.show();
+  else if (target.hasAttribute('data-stamp-done')) {
+    const button = target.closest('.stamp-study')?.querySelector('koma-button');
+    button?.done();
+    if (button?.id === 'demo-button') status('button', '已调用 done() · 仅演示完成收尾，没有发送请求');
+  } else if (target.hasAttribute('data-dialog-open')) target.closest('.overlay-example')?.querySelector<KomaDialog | KomaDrawer>('koma-dialog, koma-drawer')?.showModal();
+  else if (target.hasAttribute('data-dialog-close')) target.closest<KomaDialog | KomaDrawer>('koma-dialog, koma-drawer')?.close(target.getAttribute('data-dialog-close') || '');
   else if (target.hasAttribute('data-toast')) {
     const variant = target.dataset.toast;
     if (variant === 'info' || variant === 'success' || variant === 'error') toast.show('这是一条消息样式演示，不代表真实任务结果。', { variant });
@@ -443,7 +606,6 @@ for (const [key, label] of Object.entries(categoryLabels)) {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'sidebar-category';
-  button.setAttribute('aria-label', `浏览${label}组件`);
   const name = document.createElement('span');
   name.textContent = label;
   const count = document.createElement('span');

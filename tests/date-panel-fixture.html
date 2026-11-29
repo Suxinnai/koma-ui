@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en-US">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KOMA owned date calendar fixture</title>
+  <script type="module" src="/dist/index.js"></script>
+  <style>
+    body { margin: 24px; color: #17221b; background: #f7f5ec; font: 14px system-ui; }
+    form, fieldset { display: flex; flex-wrap: wrap; align-items: start; gap: 20px; }
+    form { margin-block-end: 28px; }
+    fieldset { min-width: 0; }
+    koma-date-picker { max-width: 100%; }
+    button { min-height: 36px; }
+    #outside { position: fixed; inset: 12px 12px auto auto; display: block; }
+    #dialog-outside { display: block; margin-inline-start: auto; }
+    koma-dialog koma-date-picker { display: block; margin-block: 20px; }
+  </style>
+</head>
+<body>
+  <form id="date-form">
+    <koma-date-picker id="date" name="date" label="Delivery date" value="2026-11-20" min="2026-10-01" max="2027-02-28" required helper="Edit native date segments or open the paper calendar."></koma-date-picker>
+    <button id="reset" type="reset">Reset date</button>
+    <button id="submit" type="submit">Submit date</button>
+  </form>
+  <button id="outside" type="button">Outside focus target</button>
+  <form id="disabled-form">
+    <fieldset id="disabled-fields" disabled>
+      <koma-date-picker id="disabled-date" name="disabled-date" label="Disabled date" value="2026-11-20" required></koma-date-picker>
+    </fieldset>
+  </form>
+  <button id="open-dialog" type="button">Open parent dialog</button>
+  <koma-dialog id="parent-dialog" heading="Schedule" description="Date popover Escape must not cancel this dialog.">
+    <koma-date-picker id="dialog-date" name="dialog-date" label="Dialog date" value="2026-11-20"></koma-date-picker>
+    <button id="dialog-outside" type="button">Dialog focus target</button>
+  </koma-dialog>
+  <output id="submissions">0</output>
+  <script type="module">
+    await customElements.whenDefined('koma-date-picker');
+    await customElements.whenDefined('koma-dialog');
+    window.datePanelEvents = [];
+    for (const type of ['input', 'change']) document.addEventListener(type, event => {
+      if (event.target.localName === 'koma-date-picker') window.datePanelEvents.push({ id: event.target.id, type, value: event.target.value });
+    });
+    document.querySelector('#date-form').addEventListener('submit', event => {
+      event.preventDefault();
+      const output = document.querySelector('#submissions');
+      output.textContent = String(Number(output.textContent) + 1);
+    });
+    document.querySelector('#open-dialog').addEventListener('click', () => document.querySelector('#parent-dialog').showModal());
+    window.datePanelReady = true;
+  </script>
+</body>
+</html>

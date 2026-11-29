@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KOMA display and feedback consumer fixture</title>
+  <script type="module" src="/dist/index.js"></script>
+  <style>
+    body { margin: 24px; max-width: 800px; font: 14px system-ui; }
+    .row { display: flex; flex-wrap: wrap; align-items: center; gap: 20px; margin-block: 24px; }
+    koma-empty { border: 1px solid #dcded3; }
+  </style>
+</head>
+<body>
+  <button id="outside" type="button">Unrelated action</button>
+  <div class="row">
+    <koma-tag id="tag" removable variant="accent"><span id="tag-content">Design systems</span></koma-tag>
+    <koma-tag id="disabled-tag" removable disabled>Fixed category</koma-tag>
+    <koma-tag id="plain-tag">Read only category</koma-tag>
+  </div>
+  <div id="motion-scope" class="row">
+    <koma-loading id="loading" label="Reading local projects"></koma-loading>
+    <koma-loading id="inline-loading" inline size="sm" motion="off" label="Waiting for local data"><span id="loading-note">Keep working while this waits.</span></koma-loading>
+  </div>
+  <koma-image id="image" alt="An original lime landscape on paper" width="320" height="192"><span id="image-fallback" slot="fallback">No landscape available</span></koma-image>
+  <koma-empty id="empty" heading="No local drafts" description="Create a local draft to put something here."><button id="empty-action" type="button">Create local draft</button></koma-empty>
+  <ul id="items" aria-label="Local drafts"></ul>
+  <koma-empty id="default-empty" size="sm"></koma-empty>
+  <output id="preserved-clicks">0</output>
+  <script type="module">
+    import { setMotion } from '/dist/index.js';
+    window.stateMotion = setMotion;
+    window.stateEvents = [];
+    for (const type of ['close', 'load', 'error']) document.addEventListener(type, event => {
+      if (event.target.localName?.startsWith('koma-')) window.stateEvents.push({ id: event.target.id, type, detail: event.detail });
+    });
+    let clicks = 0;
+    document.querySelector('#tag-content').addEventListener('click', () => document.querySelector('#preserved-clicks').textContent = String(++clicks));
+    document.querySelector('#empty-action').addEventListener('click', () => {
+      const item = document.createElement('li');
+      item.textContent = 'Untitled local draft';
+      document.querySelector('#items').append(item);
+      document.querySelector('#empty').hidden = true;
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KOMA foundation consumer fixture</title>
+  <script type="module" src="/dist/index.js"></script>
+  <style>
+    body { margin: 16px; font: 14px/1.5 system-ui; color: #202820; background: #fffef8; }
+    main { max-inline-size: 900px; margin-inline: auto; }
+    section { margin-block: 24px; }
+    .tile { padding: 12px; border: 1px solid #dcded3; border-radius: 8px; }
+    #space { max-inline-size: 250px; }
+    #space > span { padding: 6px; border: 1px solid #dcded3; }
+    #flex > .tile { flex: 1 1 140px; }
+    #space-owned { margin: 3px; }
+    #rtl-grid { margin-block-start: 12px; }
+  </style>
+</head>
+<body>
+  <main>
+    <section aria-label="Icons">
+      <koma-icon id="decorative-icon" name="search"></koma-icon>
+      <koma-icon id="named-icon" name="calendar" label="Scheduled date"></koma-icon>
+      <koma-link href="#link-target"><koma-icon name="file"></koma-icon> Read notes</koma-link>
+    </section>
+    <section aria-label="Typography">
+      <koma-typography id="heading" level="2"><strong id="heading-content">A real section heading</strong></koma-typography>
+      <koma-typography id="paragraph">A real paragraph with <em id="emphasis">original emphasis</em>.</koma-typography>
+      <koma-typography id="default-heading" variant="heading">Heading variant</koma-typography>
+      <koma-typography id="long-typography">LongUnbrokenTypographyContent0123456789LongUnbrokenTypographyContent0123456789LongUnbrokenTypographyContent0123456789LongUnbrokenTypographyContent0123456789</koma-typography>
+      <output id="heading-clicks">0</output>
+    </section>
+    <section aria-label="Links">
+      <koma-space>
+        <koma-link id="local-link" href="#link-target">Open local target</koma-link>
+        <koma-link id="cancel-link" href="#cancelled-target">Cancel this navigation</koma-link>
+        <koma-link id="new-context" href="/tests/foundation-fixture.html?opened=link#link-target" target="_blank" rel="external opener">Open protected tab</koma-link>
+        <koma-link id="download-link" href="/tests/foundation-fixture.html" download="foundation-example.html">Download fixture</koma-link>
+      </koma-space>
+      <div>
+        <button id="before-disabled" type="button">Before disabled link</button>
+        <koma-link id="disabled-link" href="#disabled-target" disabled>Unavailable destination</koma-link>
+        <button id="after-disabled" type="button">After disabled link</button>
+      </div>
+      <output id="link-clicks">0</output>
+      <output id="cancel-clicks">0</output>
+    </section>
+    <section aria-label="Separators">
+      <koma-divider id="horizontal-divider"></koma-divider>
+      <koma-space><span>First group</span><koma-divider id="vertical-divider" orientation="vertical"></koma-divider><span>Second group</span></koma-space>
+    </section>
+    <section aria-label="Layouts">
+      <koma-space id="space" gap="md"><span id="space-owned">Consumer spacing</span><span>Second label</span><span>Third label with more words</span><span>LongUnbrokenLabel0123456789LongUnbrokenLabel0123456789LongUnbrokenLabel0123456789</span></koma-space>
+      <koma-flex id="flex" wrap="wrap" gap="sm" align="start" justify="between">
+        <div class="tile">Short item</div>
+        <div class="tile">LongUnbrokenFlexContent0123456789LongUnbrokenFlexContent0123456789LongUnbrokenFlexContent0123456789</div>
+        <button id="owned-button" type="button" class="tile">Original action</button>
+      </koma-flex>
+      <koma-grid id="grid" columns="3" min-width="13rem" gap="md">
+        <article class="tile">First card</article>
+        <article class="tile">LongUnbrokenGridContent0123456789LongUnbrokenGridContent0123456789LongUnbrokenGridContent0123456789</article>
+        <article class="tile">Third card</article>
+        <article class="tile">Fourth card</article>
+      </koma-grid>
+      <koma-flex id="rtl-flex" dir="rtl" gap="sm"><span id="rtl-first">البداية</span><span id="rtl-last">النهاية</span></koma-flex>
+      <koma-grid id="rtl-grid" dir="rtl" columns="2" min-width="7rem" gap="sm"><span id="rtl-grid-first">البداية</span><span id="rtl-grid-last">النهاية</span></koma-grid>
+      <output id="owned-clicks">0</output>
+    </section>
+    <section id="link-target"><h2>Local target</h2><p>Navigation reaches actual document content.</p></section>
+    <section id="cancelled-target"><h2>Cancelled destination</h2></section>
+    <section id="disabled-target"><h2>Previously disabled destination</h2></section>
+  </main>
+  <script type="module">
+    import { setMotion } from '/dist/index.js';
+    window.foundationMotion = setMotion;
+    const increment = id => {
+      const output = document.getElementById(id);
+      output.textContent = String(Number(output.textContent) + 1);
+    };
+    document.getElementById('local-link').addEventListener('click', () => increment('link-clicks'));
+    document.getElementById('cancel-link').addEventListener('click', event => {
+      event.preventDefault();
+      increment('cancel-clicks');
+    });
+    document.getElementById('heading-content').addEventListener('click', () => increment('heading-clicks'));
+    document.getElementById('owned-button').addEventListener('click', () => increment('owned-clicks'));
+  </script>
+</body>
+</html>

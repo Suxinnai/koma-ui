@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KOMA time picker panel fixture</title>
+  <script type="module" src="/dist/index.js"></script>
+  <style>
+    body { margin: 24px; font: 14px system-ui; }
+    form, fieldset { display: flex; flex-wrap: wrap; align-items: start; gap: 20px; }
+    form { margin-block-end: 28px; }
+    #narrow { width: 250px; height: 360px; overflow: auto; }
+    dialog { width: min(460px, calc(100vw - 40px)); border: 2px solid #211f1a; background: #f4f0e4; }
+  </style>
+</head>
+<body>
+  <form id="time-form">
+    <koma-time-picker id="time" name="meeting" label="会议时间" value="09:30" min="09:00" max="18:00" step="900" required></koma-time-picker>
+    <koma-time-picker id="seconds" name="seconds" label="秒级时间" value="12:34:56" step="1"></koma-time-picker>
+    <koma-time-picker id="fraction" name="fraction" label="毫秒时间" value="12:34:56.500" step="0.5"></koma-time-picker>
+    <koma-time-picker id="overnight" name="overnight" label="跨午夜" value="23:00" min="22:00" max="02:00" step="60"></koma-time-picker>
+    <koma-time-picker id="any" name="any" label="任意精度" value="08:15" step="any"></koma-time-picker>
+    <button id="reset" type="reset">重置</button>
+  </form>
+  <fieldset id="disabled-fields" disabled><koma-time-picker id="disabled" name="disabled" label="禁用" value="10:00"></koma-time-picker></fieldset>
+  <koma-time-picker id="readonly" name="readonly" label="只读" value="11:00" readonly></koma-time-picker>
+  <div id="narrow"><koma-time-picker id="bounded" name="bounded" label="窄视口" value="13:45"></koma-time-picker></div>
+  <dialog id="parent"><button id="parent-inside">父对话框内容</button><koma-time-picker id="nested" label="嵌套时间" value="14:00"></koma-time-picker></dialog>
+  <script type="module">
+    window.timePanelEvents = [];
+    for (const type of ['input', 'change']) document.addEventListener(type, event => {
+      if (event.target.localName === 'koma-time-picker') window.timePanelEvents.push({ id: event.target.id, type });
+    });
+    document.querySelector('#time-form').addEventListener('reset', () => {
+      window.timePanelEvents.push({ id: 'form', type: 'reset' });
+    });
+  </script>
+  <button id="outside">页面外部</button>
+</body>
+</html>

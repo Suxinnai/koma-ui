@@ -1,10 +1,10 @@
 import { KomaElement, define } from '../core/element.js';
-import { feedback } from '../core/motion.js';
+import { animateMotion, cancelMotion, richMotion } from '../core/motion.js';
 
 let tooltipSequence = 0;
 
 export class KomaTooltip extends KomaElement {
-  static observedAttributes = ['text', 'label', 'aria-label'];
+  static observedAttributes = ['text', 'label', 'aria-label', 'motion', 'disabled'];
   private readonly descriptionId = `koma-hint-${++tooltipSequence}`;
   private visible = false;
   private hovered = false;
@@ -15,12 +15,17 @@ export class KomaTooltip extends KomaElement {
   private originalDescription: string | null = null;
   private originalLabel: string | null = null;
   private lightDescription?: HTMLSpanElement;
+  private targetObserver?: MutationObserver;
+  private positionListeners?: AbortController;
 
   protected override styles = `
     :host { position: relative; display: inline-block; }
     .trigger { display: inline-grid; place-items: center; min-height: 44px; min-width: 44px; border: 1.5px solid var(--_ink); border-radius: 50%; background: var(--_paper); font-weight: 750; cursor: help; }
-    .tooltip { position: absolute; z-index: 20; left: 50%; bottom: calc(100% + 9px); width: max-content; max-width: min(260px, calc(100vw - 24px)); padding: 9px 12px; border: 1px solid var(--_ink); border-radius: 7px; background: var(--_ink); color: var(--_paper); box-shadow: 3px 3px 0 var(--_accent); font-size: 12px; transform: translateX(-50%); }
-    .tooltip[data-below] { bottom: auto; top: calc(100% + 9px); }
+    .tooltip { position: absolute; z-index: var(--koma-layer-tooltip, 20); left: 50%; bottom: calc(100% + 10px); width: max-content; max-width: min(260px, calc(100vw - 24px)); padding: 10px 16px 10px 12px; border: 1px solid var(--_ink); border-radius: 7px 2px 7px 7px; background: var(--_ink); color: var(--_paper); box-shadow: 3px 3px 0 var(--_accent); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; transform: translateX(-50%); transform-origin: var(--_note-anchor, 50%) 100%; }
+    .tooltip::before { content: ''; position: absolute; pointer-events: none; left: var(--_note-anchor, 50%); bottom: -5px; width: 8px; height: 8px; background: var(--_ink); transform: translateX(-50%) rotate(45deg); }
+    .tooltip::after { content: ''; position: absolute; pointer-events: none; top: -1px; right: -1px; width: 11px; height: 11px; background: linear-gradient(45deg, transparent 48%, var(--_accent) 50%); border-radius: 0 2px 0 0; }
+    .tooltip[data-below] { bottom: auto; top: calc(100% + 10px); transform-origin: var(--_note-anchor, 50%) 0; }
+    .tooltip[data-below]::before { bottom: auto; top: -5px; }
   `;
 
   protected override render(): string {
@@ -28,6 +33,7 @@ export class KomaTooltip extends KomaElement {
   }
 
   protected override bind(): void {
+    this.listen(document, 'koma:motionchange', () => cancelMotion(this.root));
     this.listen(this, 'pointerenter', event => {
       if ((event as PointerEvent).pointerType === 'touch') return;
       this.hovered = true;
@@ -84,6 +90,12 @@ export class KomaTooltip extends KomaElement {
       this.target = target;
       this.originalDescription = target.getAttribute('aria-describedby');
       this.originalLabel = target.getAttribute('aria-label');
+      this.targetObserver = new MutationObserver(() => this.updateVisibility());
+      this.targetObserver.observe(target, { attributes: true, attributeFilter: ['disabled', 'aria-disabled'] });
+    }
+    if (this.disabled || target.hasAttribute('disabled') || target.matches(':disabled') || target.getAttribute('aria-disabled') === 'true') {
+      cancelMotion(this.root);
+      this.visible = this.hovered = this.focused = this.tapped = false;
     }
     const tooltip = this.query<HTMLElement>('.tooltip');
     const text = this.getAttribute('text') || '';
@@ -117,7 +129,46 @@ export class KomaTooltip extends KomaElement {
       if (bounds.top < 8) tooltip.setAttribute('data-below', '');
       const shift = bounds.left < 8 ? 8 - bounds.left : bounds.right > innerWidth - 8 ? innerWidth - 8 - bounds.right : 0;
       tooltip.style.marginLeft = `${shift}px`;
+      const width = bounds.width;
+      const anchor = Math.max(8, Math.min(width - 8, width / 2 - shift));
+      tooltip.style.setProperty('--_note-anchor', `${anchor}px`);
     }
+    if (this.visible && text) this.trackPosition();
+    else {
+      cancelMotion(this.root);
+      this.positionListeners?.abort();
+      this.positionListeners = undefined;
+    }
+  }
+
+  override attributeChangedCallback(name?: string, oldValue?: string | null, newValue?: string | null): void {
+    if (this.mounted) cancelMotion(this.root);
+    super.attributeChangedCallback(name, oldValue, newValue);
+  }
+
+  private trackPosition(): void {
+    if (this.positionListeners) return;
+    const controller = new AbortController();
+    this.positionListeners = controller;
+    const options = { signal: controller.signal, passive: true };
+    const reposition = () => {
+      cancelMotion(this.root);
+      this.sync();
+    };
+    window.addEventListener('scroll', reposition, { ...options, capture: true });
+    window.visualViewport?.addEventListener('resize', reposition, options);
+    window.visualViewport?.addEventListener('scroll', reposition, options);
+  }
+
+  private present(): void {
+    const tooltip = this.query('.tooltip');
+    const full = richMotion(this);
+    const direction = tooltip.hasAttribute('data-below') ? -1 : 1;
+    animateMotion(this, tooltip, full ? [
+      { transform: `translateX(-50%) translateY(${direction * 5}px) rotate(${direction * -1.5}deg)`, opacity: .74 },
+      { transform: `translateX(-50%) translateY(${-direction}px) rotate(${direction * .2}deg)`, opacity: 1, offset: .72 },
+      { transform: 'translateX(-50%)', opacity: 1 },
+    ] : [{ transform: `translateX(-50%) translateY(${direction * 2}px)`, opacity: .9 }, { transform: 'translateX(-50%)', opacity: 1 }], { duration: full ? 210 : 110, easing: 'cubic-bezier(.2,.75,.25,1)' });
   }
 
   private updateVisibility(): void {
@@ -125,10 +176,13 @@ export class KomaTooltip extends KomaElement {
     const opening = next && !this.visible;
     this.visible = next;
     if (this.mounted) this.sync();
-    if (opening && this.target && this.getAttribute('text')) feedback(this, 'pop', this.target);
+    if (opening && this.visible && this.getAttribute('text')) this.present();
   }
 
   private restoreTarget(): void {
+    cancelMotion(this.root);
+    this.targetObserver?.disconnect();
+    this.targetObserver = undefined;
     if (this.target) {
       if (this.originalDescription === null) this.target.removeAttribute('aria-describedby');
       else this.target.setAttribute('aria-describedby', this.originalDescription);
@@ -142,6 +196,8 @@ export class KomaTooltip extends KomaElement {
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
+    this.positionListeners?.abort();
+    this.positionListeners = undefined;
     this.restoreTarget();
     this.visible = this.hovered = this.focused = this.tapped = this.dismissed = false;
   }

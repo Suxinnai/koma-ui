@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en" data-koma-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Server markup and client registration</title>
+  <link rel="stylesheet" href="/dist/tokens.css">
+  <style>body { font: 14px/1.6 system-ui; padding: 24px; }koma-card, koma-form { display: block; max-width: 480px; }form { display: grid; gap: 16px; }label { display: grid; gap: 6px; }input, button { min-height: 44px; font: inherit; }</style>
+</head>
+<body>
+  <h1>Progressively enhanced native form</h1>
+  <koma-card><h2 slot="header">Server-provided content</h2><p id="original-copy">This node must survive registration.</p></koma-card>
+  <koma-form id="enhancer"><form id="native-form"><label>Email <input name="email" type="email" value="original@example.com" required></label><button type="submit">Submit native form</button></form></koma-form>
+  <button id="register" type="button">Register client components</button>
+  <output id="result"></output><p id="registration" role="status">Not registered</p>
+  <script type="module">
+    const form = document.querySelector('#native-form');
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      document.querySelector('#result').textContent = JSON.stringify(Object.fromEntries(new FormData(form)));
+    });
+    document.querySelector('#register').addEventListener('click', async () => {
+      await Promise.all([import('/dist/components/form.js'), import('/dist/components/card.js')]);
+      document.querySelector('#registration').textContent = 'Client components registered';
+    }, { once: true });
+  </script>
+</body>
+</html>

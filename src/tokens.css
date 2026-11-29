@@ -1,0 +1,67 @@
+@layer koma.tokens {
+  :root,
+  [data-koma-theme="light"] {
+    color-scheme: light;
+    --koma-ink: #202820;
+    --koma-paper: #fffef8;
+    --koma-muted: #606b59;
+    --koma-border: #c4caba;
+    --koma-accent: #d5f36b;
+    --koma-accent-ink: #202820;
+    --koma-danger: #b84335;
+    --koma-success: #3d7446;
+    --koma-warning: #946514;
+    --koma-info: #3e6b93;
+    --koma-font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --koma-font-size: 14px;
+    --koma-control-height: 44px;
+    --koma-radius: 10px;
+    --koma-space-1: 4px;
+    --koma-space-2: 8px;
+    --koma-space-3: 12px;
+    --koma-space-4: 16px;
+    --koma-space-5: 20px;
+    --koma-space-6: 24px;
+    --koma-space-8: 32px;
+    --koma-space-10: 40px;
+    --koma-space-12: 48px;
+    --koma-shadow-sm: 2px 2px 0 color-mix(in srgb, var(--koma-ink) 14%, transparent);
+    --koma-shadow-md: 4px 4px 0 color-mix(in srgb, var(--koma-ink) 18%, transparent);
+    --koma-layer-tooltip: 20;
+    --koma-layer-toast: 1000;
+    --koma-layer-skip: 2000;
+    --koma-duration-fast: 120ms;
+    --koma-duration-normal: 220ms;
+    --koma-duration-slow: 360ms;
+    --koma-ease-standard: cubic-bezier(.2, .7, .2, 1);
+    --koma-motion-rate: 1;
+  }
+
+  [data-koma-theme="dark"] {
+    color-scheme: dark;
+    --koma-ink: #eef1e3;
+    --koma-paper: #242d24;
+    --koma-muted: #b0bba4;
+    --koma-border: #65735a;
+    --koma-accent: #d5f36b;
+    --koma-accent-ink: #202820;
+    --koma-danger: #f08f82;
+    --koma-success: #a2c997;
+    --koma-warning: #e8bf6b;
+    --koma-info: #a3c8ed;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-koma-theme]) {
+      color-scheme: dark;
+      --koma-ink: #eef1e3;
+      --koma-paper: #242d24;
+      --koma-muted: #b0bba4;
+      --koma-border: #65735a;
+      --koma-danger: #f08f82;
+      --koma-success: #a2c997;
+      --koma-warning: #e8bf6b;
+      --koma-info: #a3c8ed;
+    }
+  }
+}

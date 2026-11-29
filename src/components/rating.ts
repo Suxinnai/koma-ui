@@ -1,11 +1,12 @@
 import { define, formAttributes, KomaFormElement, numberAttribute } from '../core/element.js';
-import { feedback } from '../core/motion.js';
+import { animateMotion, cancelMotion, motionEnabled, richMotion } from '../core/motion.js';
 
 let ratingSequence = 0;
 
 export class KomaRating extends KomaFormElement {
-  static observedAttributes = [...formAttributes, 'max'];
+  static observedAttributes = [...formAttributes, 'max', 'motion'];
   private currentValue?: number;
+  private cadenceFrom = 0;
   private readonly groupName = `koma-rating-${++ratingSequence}`;
   private inputs: HTMLInputElement[] = [];
   protected override styles = `
@@ -13,18 +14,22 @@ export class KomaRating extends KomaFormElement {
     .row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
     .choices { display: flex; flex-wrap: wrap; gap: 2px; max-width: 100%; }
     .star { position: relative; display: grid; place-items: center; width: var(--_height); height: var(--_height); border: 1px solid transparent; border-radius: 8px; cursor: pointer; }
-    .star:hover { border-color: var(--_line); background: var(--_paper); }
+    .star:has(input:not(:disabled)):hover { border-color: var(--_muted); background: color-mix(in srgb, var(--_accent) 12%, var(--_paper)); }
     input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
-    .shape { width: 30px; height: 30px; background: var(--_muted); clip-path: polygon(50% 0, 62% 32%, 97% 35%, 71% 57%, 79% 93%, 50% 74%, 21% 93%, 29% 57%, 3% 35%, 38% 32%); pointer-events: none; }
-    .shape::after { content: ''; display: block; width: 100%; height: 100%; background: var(--_paper); clip-path: inherit; transform: scale(.8); }
+    .shape { position: relative; width: 30px; height: 30px; background: color-mix(in srgb, var(--_muted) 75%, var(--_ink)); clip-path: polygon(50% 0, 62% 32%, 97% 35%, 71% 57%, 79% 93%, 50% 74%, 21% 93%, 29% 57%, 3% 35%, 38% 32%); transform-origin: 50% 70%; pointer-events: none; }
+    .shape::after, .fill { position: absolute; inset: 0; display: block; background: var(--_paper); clip-path: inherit; transform: scale(.8); }
+    .shape::after { content: ''; }
+    .fill { z-index: 1; background: var(--_accent); opacity: 0; }
     .star[data-filled] .shape { background: var(--_ink); }
-    .star[data-filled] .shape::after { background: var(--_accent); }
+    .star[data-filled] .fill { opacity: 1; }
+    .glint { position: absolute; inset-block-start: 2px; inset-inline-end: 2px; width: 9px; height: 13px; background: var(--_ink); clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%); opacity: 0; pointer-events: none; }
     .star:has(input:focus-visible) { outline: 2px solid var(--_ink); outline-offset: 2px; }
     input:focus-visible { outline: none; }
-    output { min-width: 3ch; font-variant-numeric: tabular-nums; font-size: 12px; color: var(--_muted); }
+    output { min-width: 3ch; font-variant-numeric: tabular-nums; font-size: 12px; color: color-mix(in srgb, var(--_ink) 75%, var(--_muted)); }
     button { min-height: var(--_height); padding: 8px; border: 0; border-radius: 6px; background: transparent; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
-    button:disabled { opacity: .4; }
-    .group[aria-disabled='true'] { opacity: .5; }
+    button:not(:disabled):hover { color: var(--_ink); background: color-mix(in srgb, var(--_accent) 18%, var(--_paper)); }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+    .group[aria-disabled='true'] { opacity: .58; }
     .group[aria-disabled='true'] .star { cursor: not-allowed; }
     :host([disabled]) .group { opacity: 1; }
     @media (forced-colors: active) { .shape { background: CanvasText; } .star[data-filled] { border-color: Highlight; } }
@@ -48,15 +53,17 @@ export class KomaRating extends KomaFormElement {
   }
 
   protected override bind(): void {
+    this.listen(document, 'koma:motionchange', () => cancelMotion(this.root));
     for (const type of ['input', 'change']) this.listen(this.root, type, (event) => {
       const input = event.target;
       if (!(input instanceof HTMLInputElement) || input.type !== 'radio') return;
       event.stopPropagation();
       if (this.disabled) return;
+      if (type === 'input') this.cadenceFrom = this.value;
       this.currentValue = Number(input.value);
       this.sync();
+      if (type === 'change') this.resolveStars(this.cadenceFrom);
       this.emit(type, { value: this.value });
-      if (type === 'change') feedback(this, 'spark', input.parentElement!);
     });
     this.listen(this.query('button'), 'click', () => this.selectFromUser(0, true));
     this.listen(this.query('.choices'), 'keydown', (event) => {
@@ -72,16 +79,56 @@ export class KomaRating extends KomaFormElement {
     });
   }
 
+  override disconnectedCallback(): void {
+    cancelMotion(this.root);
+    super.disconnectedCallback();
+  }
+
+  private resolveStars(previous: number): void {
+    const value = this.value;
+    if (value === previous) return;
+    const full = richMotion(this);
+    const growing = value > previous;
+    const low = Math.min(previous, value);
+    const high = Math.max(previous, value);
+    for (let index = low; index < high; index++) {
+      const fill = this.inputs[index]?.parentElement?.querySelector('.fill');
+      if (!fill) continue;
+      const order = growing ? index - low : high - index - 1;
+      animateMotion(this, fill, growing ? [
+        { opacity: 0, transform: full ? 'translateY(5px) scale(.8)' : 'scale(.8)' },
+        { opacity: 1, transform: 'scale(.8)' },
+      ] : [
+        { opacity: 1, transform: 'scale(.8)' },
+        { opacity: 0, transform: full ? 'translateY(2px) scale(.76)' : 'scale(.8)' },
+      ], { duration: growing ? 170 : 115, delay: full ? Math.min(order * 24, 120) : 0, fill: 'backwards', easing: 'ease-out' });
+    }
+    const selected = this.inputs[value - 1]?.parentElement;
+    const shape = selected?.querySelector('.shape');
+    if (shape && full && growing) animateMotion(this, shape, [
+      { transform: 'rotate(-10deg) translateY(-2px)' },
+      { transform: 'rotate(3deg)', offset: .6 },
+      { transform: 'none' },
+    ], { duration: 280, easing: 'cubic-bezier(.2,.7,.2,1)' });
+    const glint = selected?.querySelector('.glint');
+    if (glint && full && value === this.max) animateMotion(this, glint, [
+      { opacity: 0, transform: 'rotate(-12deg) scale(.5)' },
+      { opacity: .9, transform: 'rotate(0deg) scale(1)', offset: .45 },
+      { opacity: 0, transform: 'rotate(8deg) scale(.65)' },
+    ], { duration: 300, delay: 90, fill: 'backwards', easing: 'ease-out' });
+  }
+
   private selectFromUser(value: number, focus: boolean): void {
     if (this.disabled) return;
-    const changed = this.value !== value;
+    const previous = this.value;
+    const changed = previous !== value;
     this.currentValue = value;
     this.sync();
     if (focus) this.inputs[Math.max(0, this.value - 1)]?.focus();
     if (!changed) return;
+    this.resolveStars(previous);
     this.emit('input', { value: this.value });
     this.emit('change', { value: this.value });
-    feedback(this, 'spark', this.query('.choices'));
   }
 
   private rebuild(): void {
@@ -100,13 +147,21 @@ export class KomaRating extends KomaFormElement {
       const shape = document.createElement('span');
       shape.className = 'shape';
       shape.setAttribute('aria-hidden', 'true');
-      label.append(input, shape);
+      const fill = document.createElement('span');
+      fill.className = 'fill';
+      shape.append(fill);
+      const glint = document.createElement('span');
+      glint.className = 'glint';
+      glint.setAttribute('aria-hidden', 'true');
+      label.append(input, shape, glint);
       choices.append(label);
       this.inputs.push(input);
     }
   }
 
   protected sync(): void {
+    cancelMotion(this.root);
+    this.toggleAttribute('data-koma-still', !motionEnabled(this));
     this.rebuild();
     this.currentValue = this.value;
     const group = this.query('.group');

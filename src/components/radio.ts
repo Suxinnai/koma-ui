@@ -1,12 +1,13 @@
 import { define, formAttributes, KomaFormElement } from '../core/element.js';
-import { feedback } from '../core/motion.js';
+import { animateMotion, cancelMotion, motionEnabled, richMotion } from '../core/motion.js';
 
 let radioSequence = 0;
 
 export class KomaRadio extends KomaFormElement {
-  static observedAttributes = [...formAttributes];
+  static observedAttributes = [...formAttributes, 'motion'];
   private currentValue: string | null | undefined;
   private currentOption?: HTMLOptionElement;
+  private transferFrom?: HTMLOptionElement;
   private readonly groupName = `koma-radio-${++radioSequence}`;
   private options: HTMLOptionElement[] = [];
   private readonly rows = new Map<HTMLOptionElement, HTMLLabelElement>();
@@ -23,13 +24,16 @@ export class KomaRadio extends KomaFormElement {
     .caption { display: block; margin-bottom: 10px; font-size: 13px; font-weight: 650; overflow-wrap: anywhere; }
     .choices { display: flex; flex-wrap: wrap; gap: 10px; }
     .option { position: relative; display: flex; align-items: center; gap: 9px; min-height: var(--_height); max-width: 100%; padding: 8px 13px; border: 1.5px solid var(--_line); border-radius: var(--_radius); background: var(--_paper); cursor: pointer; }
-    .option:has(input:checked) { background: var(--_accent); color: var(--_on-accent); box-shadow: 2px 2px 0 var(--_ink); }
+    .option:has(input:not(:disabled)):hover { border-color: var(--_muted); }
+    .option:has(input:checked) { border-color: var(--_ink); background: var(--_accent); color: var(--_on-accent); box-shadow: 2px 2px 0 var(--_ink); }
+    .option:has(input:checked):hover { border-color: var(--_ink); }
     input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
-    .dot { flex: 0 0 15px; width: 15px; height: 15px; border: 1.5px solid currentColor; border-radius: 50%; pointer-events: none; }
-    input:checked + .dot { box-shadow: inset 0 0 0 3px var(--_accent); background: var(--_on-accent); }
+    .dot { display: grid; place-items: center; flex: 0 0 16px; width: 16px; height: 16px; border: 1.5px solid currentColor; border-radius: 50%; pointer-events: none; }
+    .ink { display: block; width: 7px; height: 7px; border-radius: 48% 52% 45% 55%; background: currentColor; opacity: 0; transform: scale(.35); }
+    input:checked + .dot .ink { opacity: 1; transform: none; }
     .option:has(input:focus-visible) { outline: 2px solid var(--_ink); outline-offset: 2px; }
     .text { min-width: 0; overflow-wrap: anywhere; }
-    .option:has(input:disabled) { opacity: .45; cursor: not-allowed; }
+    .option:has(input:disabled) { opacity: .58; cursor: not-allowed; box-shadow: none; border-style: dashed; }
     :host([disabled]) .option { opacity: 1; }
     .empty { margin: 0; min-height: 44px; display: flex; align-items: center; color: var(--_muted); }
     .empty[hidden] { display: none; }
@@ -66,6 +70,7 @@ export class KomaRadio extends KomaFormElement {
   }
 
   protected override bind(): void {
+    this.listen(document, 'koma:motionchange', () => cancelMotion(this.root));
     this.rebuild();
     this.observer.observe(this, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['value', 'label', 'disabled', 'selected'] });
     for (const type of ['input', 'change']) this.listen(this.root, type, (event) => {
@@ -73,17 +78,48 @@ export class KomaRadio extends KomaFormElement {
       if (!(input instanceof HTMLInputElement) || input.type !== 'radio') return;
       event.stopPropagation();
       if (this.disabled || input.disabled) return;
+      if (type === 'input') this.transferFrom = this.selectedOption();
       this.currentValue = input.value;
       this.currentOption = this.options.find((option) => this.rows.get(option) === input.parentElement);
       this.sync();
+      if (type === 'change') this.transferInk(this.currentOption);
       this.emit(type, { value: this.value });
-      if (type === 'change') feedback(this, 'pop', input.parentElement!);
     });
   }
 
   override disconnectedCallback(): void {
+    cancelMotion(this.root);
     this.observer.disconnect();
     super.disconnectedCallback();
+  }
+
+  private transferInk(selected?: HTMLOptionElement): void {
+    const row = selected && this.rows.get(selected);
+    if (!row) return;
+    const ink = row.querySelector('.ink');
+    if (!ink) return;
+    const previous = this.transferFrom && this.rows.get(this.transferFrom);
+    const direction = this.transferFrom && selected ? Math.sign(this.options.indexOf(selected) - this.options.indexOf(this.transferFrom)) : 0;
+    if (richMotion(this)) {
+      const oldInk = previous !== row ? previous?.querySelector('.ink') : null;
+      if (oldInk) animateMotion(this, oldInk, [
+        { opacity: 1, transform: 'none' },
+        { opacity: 0, transform: `translateX(${direction * 3}px) scale(.3,.75)` },
+      ], { duration: 135, easing: 'ease-in' });
+      animateMotion(this, ink, [
+        { opacity: .4, transform: `translateX(${-direction * 3}px) scale(.55,1.15)` },
+        { opacity: 1, transform: 'scale(1.2,.8)', offset: .55 },
+        { opacity: 1, transform: 'none' },
+      ], { duration: 240, easing: 'cubic-bezier(.2,.7,.2,1)' });
+      animateMotion(this, row, [
+        { boxShadow: '0px 0px 0 var(--_ink)' },
+        { boxShadow: '3px 2px 0 var(--_ink)', offset: .55 },
+        { boxShadow: '2px 2px 0 var(--_ink)' },
+      ], { duration: 230, easing: 'ease-out' });
+    } else {
+      animateMotion(this, ink, [{ opacity: .35 }, { opacity: 1 }], { duration: 130 });
+    }
+    this.transferFrom = undefined;
   }
 
   private rebuild(): void {
@@ -109,6 +145,9 @@ export class KomaRadio extends KomaFormElement {
         const dot = document.createElement('span');
         dot.className = 'dot';
         dot.setAttribute('aria-hidden', 'true');
+        const ink = document.createElement('span');
+        ink.className = 'ink';
+        dot.append(ink);
         const text = document.createElement('span');
         text.className = 'text';
         row.append(input, dot, text);
@@ -120,6 +159,8 @@ export class KomaRadio extends KomaFormElement {
   }
 
   protected sync(): void {
+    cancelMotion(this.root);
+    this.toggleAttribute('data-koma-still', !motionEnabled(this));
     const group = this.query('.group');
     this.label(group, '选项');
     group.setAttribute('aria-required', String(this.required));

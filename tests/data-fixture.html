@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KOMA structured data consumer fixture</title>
+  <style>
+    body { margin: 16px; font: 14px system-ui; }
+    main { max-width: 760px; min-width: 0; margin-inline: auto; }
+    koma-table, koma-tree, koma-list { margin-block: 20px; }
+  </style>
+</head>
+<body>
+  <main>
+    <koma-table id="table" caption="Project progress"></koma-table>
+    <output id="action-result" aria-live="polite">0</output>
+    <koma-tree id="tree" label="Project files" value="assets"></koma-tree>
+    <koma-list id="list" label="Reading list"><div id="list-first"><button id="list-action" type="button">Keep this button</button></div><div id="list-second">Second item</div></koma-list>
+    <output id="list-result">0</output>
+  </main>
+  <script type="module">
+    import '/dist/index.js';
+    window.dataEvents = [];
+    window.dataRenderCount = 0;
+    window.dataRows = Object.freeze([
+      Object.freeze({ id: 'a', name: 'Alpha', rank: 12, notes: '<img src=x onerror="window.unsafeData=true">' }),
+      Object.freeze({ id: 'b', name: 'Beta', rank: 2, notes: 'LongUnbrokenCell'.repeat(70) }),
+      Object.freeze({ id: 'c', name: 'Gamma', rank: 8, notes: 'Local content' }),
+    ]);
+    const table = document.querySelector('#table');
+    table.columns = [
+      { key: 'name', label: 'Project', sortable: true },
+      { key: 'rank', label: 'Tasks', sortable: true, align: 'end' },
+      { key: 'notes', label: 'Notes' },
+      { key: 'action', label: 'Action', render: (_value, row) => {
+        window.dataRenderCount++;
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = `Inspect ${row.name}`;
+        button.dataset.row = row.id;
+        button.addEventListener('click', () => {
+          const output = document.querySelector('#action-result');
+          output.value = String(Number(output.value) + 1);
+          button.dataset.clicked = 'true';
+        });
+        return button;
+      } },
+    ];
+    table.rows = window.dataRows;
+    document.querySelector('#tree').items = [
+      { value: 'projects', label: 'Projects', expanded: true, children: [
+        { value: 'drafts', label: 'Drafts', children: [{ value: 'notes', label: 'Notes' }, { value: 'sketch', label: 'Sketch' }] },
+        { value: 'locked', label: 'Locked', disabled: true },
+        { value: 'assets', label: 'Assets' },
+      ] },
+      { value: 'readme', label: 'Readme' },
+    ];
+    for (const type of ['sort', 'change', 'expand']) {
+      document.addEventListener(type, event => {
+        if (event.target.id === 'table' || event.target.id === 'tree') window.dataEvents.push({ id: event.target.id, type, detail: event.detail });
+      });
+    }
+    document.querySelector('#list-action').addEventListener('click', () => {
+      const output = document.querySelector('#list-result');
+      output.value = String(Number(output.value) + 1);
+    });
+    document.body.dataset.dataReady = 'true';
+  </script>
+</body>
+</html>

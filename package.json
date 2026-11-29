@@ -1,22 +1,38 @@
 {
   "name": "@koma-ui/core",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Expressive, framework-independent controls. Quiet at rest, alive in your hands.",
   "type": "module",
-  "files": ["dist"],
+  "files": [
+    "dist",
+    "README.md",
+    "CHANGELOG.md"
+  ],
   "sideEffects": true,
   "exports": {
-    ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" },
-    "./components/*": { "types": "./dist/components/*.d.ts", "import": "./dist/components/*.js" }
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./components/*": {
+      "types": "./dist/components/*.d.ts",
+      "import": "./dist/components/*.js"
+    },
+    "./tokens.css": "./dist/tokens.css"
   },
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "check": "tsc --noEmit",
-    "build": "tsc -p tsconfig.build.json && vite build",
+    "build:library": "tsc -p tsconfig.build.json && node scripts/copy-assets.mjs",
+    "build": "npm run build:library && vite build",
     "preview": "vite preview --host 127.0.0.1",
-    "test": "tsc -p tsconfig.build.json && playwright test"
+    "test": "npm run build:library && playwright test",
+    "test:interaction": "npm run test -- --grep-invert \"@a11y|@visual\"",
+    "test:a11y": "npm run test -- --grep @a11y",
+    "test:visual": "npm run test -- --grep @visual"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.56.1",
     "typescript": "^5.8.3",
     "vite": "^6.3.5"

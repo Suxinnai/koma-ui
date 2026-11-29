@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Menu and Dropdown consumer fixture</title>
+  <style>
+    body { margin: 24px; color: #202820; background: #fffef8; font: 14px system-ui, sans-serif; }
+    main { display: grid; gap: 24px; max-width: 640px; }
+    koma-menu { max-width: 300px; }
+    #parking { display: flex; gap: 8px; }
+    #destination { margin-top: 24px; }
+  </style>
+</head>
+<body>
+<main>
+  <button id="outside" type="button">Outside focus</button>
+  <koma-menu id="inline" label="Inline actions" role="group" aria-orientation="horizontal">
+    <button id="first" type="button" role="button" tabindex="3" data-value="first">First action</button>
+    <button id="locked" type="button" disabled value="locked">Disabled action</button>
+    <a id="native-link" href="#destination" role="link" tabindex="-1" data-value="destination">Native destination</a>
+    <hr id="separator">
+    <a id="aria-locked" href="#blocked" aria-disabled="true">Unavailable destination</a>
+    <button id="hidden-item" type="button" hidden>Hidden action</button>
+    <button id="last" type="button" value="last">Last action</button>
+  </koma-menu>
+  <koma-dropdown id="dropdown" label="Document actions" motion="off">
+    <button id="trigger" type="button" slot="trigger" aria-haspopup="listbox" aria-expanded="mixed">Document actions</button>
+    <koma-menu id="popup-menu" label="Document actions">
+      <button id="popup-first" type="button" data-value="edit">Edit document</button>
+      <button type="button" disabled>Unavailable command</button>
+      <a id="popup-link" href="#destination" data-value="visit">Visit destination</a>
+      <hr>
+      <button id="popup-last" type="button" value="copy">Copy document</button>
+    </koma-menu>
+  </koma-dropdown>
+  <koma-dropdown id="fallback-dropdown" label="Default trigger" motion="off">
+    <koma-menu label="Fallback actions"><button id="fallback-action" type="button" value="fallback">Fallback action</button></koma-menu>
+  </koma-dropdown>
+  <form id="native-form">
+    <input name="document" value="draft">
+    <koma-menu id="form-menu" label="Form actions"><button id="native-submit" type="submit" name="action" value="save">Save form</button></koma-menu>
+  </form>
+  <div id="parking"></div>
+  <section id="destination" tabindex="-1">Real local link destination</section>
+  <output id="result" aria-live="polite"></output>
+</main>
+<script type="module">
+  import { setMotion } from '/dist/index.js';
+  window.menuMotion = setMotion;
+  window.menuProbe = { selections: [], toggles: [], nativeClicks: 0, submits: [] };
+  for (const menu of document.querySelectorAll('koma-menu')) {
+    menu.addEventListener('select', event => {
+      window.menuProbe.selections.push({ source: menu.id, value: event.detail.value });
+      document.querySelector('#result').textContent = event.detail.value;
+    });
+  }
+  document.querySelector('#first').addEventListener('click', () => window.menuProbe.nativeClicks++);
+  document.querySelector('#dropdown').addEventListener('toggle', event => {
+    if (event.target.id === 'dropdown') window.menuProbe.toggles.push(event.detail.open);
+  });
+  document.querySelector('#native-form').addEventListener('submit', event => {
+    event.preventDefault();
+    window.menuProbe.submits.push(Object.fromEntries(new FormData(event.target, event.submitter)));
+  });
+</script>
+</body>
+</html>

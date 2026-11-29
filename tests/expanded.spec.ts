@@ -134,6 +134,28 @@ test('modal close control, reflected open state and reconnection keep real modal
   await expect(modal.getByRole('dialog')).toBeHidden();
 });
 
+test('closing and reopening a presenting modal does not replay a stale close', async ({ page }) => {
+  await fixture(page);
+  const opener = page.locator('#open-modal').getByRole('button');
+  const modal = page.locator('#modal');
+  await opener.click();
+  await modal.evaluate(async element => {
+    const dialog = element as KomaDialog;
+    dialog.close('first');
+    dialog.showModal();
+    const { promise, resolve } = Promise.withResolvers<void>();
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+    await promise;
+  });
+  await expect(modal.getByRole('dialog')).toBeVisible();
+  expect(await modal.evaluate(element => (element as KomaDialog).returnValue)).toBe('');
+  expect(await modal.evaluate(element => element.shadowRoot!.querySelector('dialog')!.matches(':modal'))).toBe(true);
+  await page.keyboard.press('Escape');
+  await expect(modal.getByRole('dialog')).toBeHidden();
+  await expect(opener).toBeFocused();
+  expect(await page.evaluate(() => window.extendedEvents.filter(event => event.id === 'modal' && event.type === 'close').map(event => event.detail))).toEqual([{ returnValue: 'first' }, { returnValue: '' }]);
+});
+
 test('popover reflects outside and Escape dismissal without stealing external focus', async ({ page }) => {
   await fixture(page);
   const trigger = page.locator('#popover-trigger');
@@ -230,6 +252,22 @@ test('display components expose meaningful fallback, dismissal and composable co
   await expect(page.locator('#card').getByRole('article')).toBeVisible();
   await expect(page.locator('#card').getByText('后来加入的页脚', { exact: true })).toBeVisible();
   await expect(page.locator('#card').getByText('内容不能因为增删页脚丢失。', { exact: true })).toBeVisible();
+});
+
+test('avatar swaps keep one accessible identity and recover from a broken image', async ({ page }) => {
+  await fixture(page);
+  await page.route('**/portrait.svg', route => route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"><path fill="#345" d="M0 0h24v24H0z"/></svg>' }));
+  await page.route('**/portrait-missing.png', route => route.fulfill({ status: 404, body: '' }));
+  const avatar = page.locator('#avatar');
+  await avatar.evaluate(element => { element.setAttribute('src', '/portrait.svg'); element.setAttribute('alt', 'Alex 的头像'); });
+  await expect(avatar.locator('img')).toBeVisible();
+  await expect(avatar.getByRole('img', { name: 'Alex 的头像' })).toHaveCount(1);
+  await avatar.evaluate(element => { element.setAttribute('src', '/portrait-missing.png'); element.setAttribute('name', 'Casey Doe'); element.removeAttribute('alt'); });
+  await expect(avatar.locator('img')).toBeHidden();
+  await expect(avatar.getByRole('img', { name: 'Casey Doe' })).toHaveText('CD');
+  await avatar.evaluate(element => element.setAttribute('src', '/portrait.svg'));
+  await expect(avatar.locator('img')).toBeVisible();
+  await expect(avatar.getByRole('img', { name: 'Casey Doe' })).toHaveCount(1);
 });
 
 test('loading buttons block activation, completion resets, and system motion overrides animated placeholders', async ({ page }) => {

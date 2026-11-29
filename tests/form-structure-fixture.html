@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KOMA native form structure fixture</title>
+  <script type="module" src="/dist/index.js"></script>
+  <style>
+    body { margin: 24px; font: 14px system-ui; max-width: 680px; }
+    form { display: grid; gap: 20px; }
+    input { padding: 10px; }
+    koma-form-item, koma-form { display: block; }
+  </style>
+</head>
+<body>
+  <koma-form id="enhancer" error-summary summary-label="Review these fields">
+    <form id="native-form">
+      <koma-form-item id="email-item" for="email" label="Email address" helper="Use your working address." required>
+        <input id="email" name="email" type="email" aria-describedby="consumer-hint">
+      </koma-form-item>
+      <span id="consumer-hint">We never publish this.</span>
+      <koma-form-item id="title-item" for="title" label="Project title" helper="Keep it short.">
+        <koma-input id="title" name="title" label="Original caption" helper="Original help" value="Original"></koma-input>
+      </koma-form-item>
+      <div id="consent-scope"><koma-label id="consent-label" for="consent" required>Accept terms</koma-label> <input id="consent" name="consent" type="checkbox" value="yes"></div>
+      <input type="hidden" name="reset" value="named reset">
+      <input type="hidden" name="requestSubmit" value="named submit">
+      <input type="hidden" name="checkValidity" value="named validity">
+      <input type="hidden" name="elements" value="named elements">
+      <fieldset disabled><koma-input name="excluded" label="Excluded" required value="not submitted"></koma-input></fieldset>
+      <button id="submit-native" type="submit" name="action" value="save">Save native form</button>
+      <button id="reset-native" type="reset">Reset native form</button>
+    </form>
+  </koma-form>
+  <div id="dynamic-scope"><koma-form-item id="dynamic-item" for="dynamic-field" label="Dynamic field" helper="Dynamic help"></koma-form-item></div>
+  <div id="protected-scope"><label for="protected-field">Consumer label</label><koma-label id="protected-label" for="protected-field">Do not replace</koma-label><koma-form-item id="protected-item" for="protected-field" label="Do not replace either" helper="Extra description"><input id="protected-field" aria-describedby="protected-hint"></koma-form-item><span id="protected-hint">Consumer description</span></div>
+  <output id="submitted"></output>
+  <script type="module">
+    window.formStructure = { submits: 0, resets: 0, inputs: 0, changes: 0, cancelReset: false };
+    const form = document.querySelector('#native-form');
+    form.addEventListener('submit', event => {
+      window.formStructure.submits++;
+      event.preventDefault();
+      document.querySelector('#submitted').textContent = JSON.stringify(Object.fromEntries(new FormData(form, event.submitter)));
+    });
+    form.addEventListener('reset', event => {
+      window.formStructure.resets++;
+      if (window.formStructure.cancelReset) event.preventDefault();
+    });
+    form.addEventListener('input', () => window.formStructure.inputs++);
+    form.addEventListener('change', () => window.formStructure.changes++);
+  </script>
+</body>
+</html>

@@ -1,20 +1,25 @@
 import { KomaElement, define, numberAttribute } from '../core/element.js';
-import { feedback } from '../core/motion.js';
+import { animateMotion, cancelMotion, motionEnabled, richMotion } from '../core/motion.js';
 
-interface TabItem { panel: HTMLElement; tab: HTMLButtonElement; index: number; }
+let tabsSequence = 0;
+interface TabItem { panel: HTMLElement; tab: HTMLButtonElement; wrapper: HTMLElement; slot: HTMLSlotElement; marker: HTMLElement; originalSlot: string | null; }
 
 export class KomaTabs extends KomaElement {
-  static observedAttributes = ['label', 'aria-label', 'selected', 'disabled', 'size'];
+  static observedAttributes = ['label', 'aria-label', 'selected', 'disabled', 'size', 'motion'];
   private selectedIndex = 0;
   private requestedValue = '';
   private observer?: MutationObserver;
   private items: TabItem[] = [];
+  private readonly idPrefix = `koma-tabs-${++tabsSequence}`;
+  private sequence = 0;
   protected override styles = `
     :host { display: block; width: 100%; }
     .tablist { display: flex; gap: 6px; padding: 5px 3px 0; border-bottom: 1px solid var(--_line); overflow-x: auto; }
-    [role="tab"] { min-height: var(--_height); padding: 9px 14px; border: 0; border-bottom: 3px solid transparent; background: transparent; color: var(--_muted); cursor: pointer; white-space: nowrap; }
+    [role="tab"] { position: relative; min-height: var(--_height); padding: 9px 14px 12px; border: 0; background: transparent; color: var(--_muted); cursor: pointer; white-space: nowrap; }
     [role="tab"]:disabled { opacity: .4; }
-    [role="tab"][aria-selected="true"] { border-color: var(--_accent); color: var(--_ink); font-weight: 700; }
+    [role="tab"][aria-selected="true"] { color: var(--_ink); font-weight: 700; }
+    .marker { position: absolute; left: 10px; right: 10px; bottom: 2px; height: 3px; background: var(--_accent); border-bottom: 1px solid var(--_ink); border-radius: 60% 12% 35% 18%; transform-origin: left center; pointer-events: none; visibility: hidden; }
+    [aria-selected="true"] .marker { visibility: visible; }
     .panels { padding-top: 18px; }
     [role="tabpanel"] { min-height: 1px; }
     [role="tabpanel"][hidden] { display: none; }
@@ -26,6 +31,7 @@ export class KomaTabs extends KomaElement {
 
   protected override bind(): void {
     const tablist = this.query<HTMLElement>('.tablist');
+    this.listen(document, 'koma:motionchange', () => cancelMotion(this.root));
     this.listen(tablist, 'click', (event) => {
       const target = event.target instanceof HTMLElement ? event.target.closest<HTMLButtonElement>('button[role="tab"]') : null;
       if (!target) return;
@@ -59,6 +65,7 @@ export class KomaTabs extends KomaElement {
   }
 
   override disconnectedCallback(): void {
+    cancelMotion(this.root);
     this.observer?.disconnect();
     this.observer = undefined;
     super.disconnectedCallback();
@@ -75,44 +82,60 @@ export class KomaTabs extends KomaElement {
 
   private rebuild(): void {
     if (!this.mounted) return;
+    cancelMotion(this.root);
     const panels = Array.from(this.children).filter((child): child is HTMLElement => child instanceof HTMLElement && child.tagName !== 'SCRIPT');
-    const previousSelection = this.selectedIndex;
-    const oldValue = this.value;
-    if (!this.items.length) this.selectedIndex = Math.trunc(numberAttribute(this, 'selected', previousSelection));
+    const selectedPanel = this.items[this.selectedIndex]?.panel;
+    const previous = new Map(this.items.map(item => [item.panel, item]));
     const tablist = this.query<HTMLElement>('.tablist');
     const panelRoot = this.query<HTMLElement>('.panels');
-    const focused = this.root.activeElement?.getAttribute('data-index');
-    tablist.textContent = '';
-    panelRoot.textContent = '';
+    const focused = this.root.activeElement;
     this.items = panels.map((panel, index) => {
-      const id = `${this.id || 'koma-tabs'}-tab-${index}`;
-      const panelId = `${this.id || 'koma-tabs'}-panel-${index}`;
-      const tab = document.createElement('button');
-      tab.type = 'button';
-      tab.id = id;
-      tab.setAttribute('role', 'tab');
-      tab.dataset.index = String(index);
-      tab.disabled = this.disabled || panel.hasAttribute('disabled');
-      tab.textContent = panel.getAttribute('label') || panel.getAttribute('value') || `Tab ${index + 1}`;
-      tab.setAttribute('aria-controls', panelId);
-      const wrapper = document.createElement('div');
-      wrapper.id = panelId;
-      wrapper.setAttribute('role', 'tabpanel');
-      wrapper.tabIndex = 0;
-      wrapper.setAttribute('aria-labelledby', id);
-      const slot = document.createElement('slot');
-      slot.name = `panel-${index}`;
-      panel.slot = slot.name;
-      wrapper.append(slot);
-      tablist.append(tab);
-      panelRoot.append(wrapper);
-      return { panel, tab, index };
+      let item = previous.get(panel);
+      if (!item) {
+        const id = `${this.idPrefix}-${++this.sequence}`;
+        const tab = document.createElement('button');
+        tab.type = 'button';
+        tab.id = `${id}-tab`;
+        tab.setAttribute('role', 'tab');
+        tab.setAttribute('aria-controls', `${id}-panel`);
+        const marker = document.createElement('span');
+        marker.className = 'marker';
+        marker.setAttribute('aria-hidden', 'true');
+        const wrapper = document.createElement('div');
+        wrapper.id = `${id}-panel`;
+        wrapper.setAttribute('role', 'tabpanel');
+        wrapper.tabIndex = 0;
+        wrapper.setAttribute('aria-labelledby', tab.id);
+        const slot = document.createElement('slot');
+        slot.name = `${id}-content`;
+        wrapper.append(slot);
+        item = { panel, tab, wrapper, slot, marker, originalSlot: panel.getAttribute('slot') };
+      }
+      previous.delete(panel);
+      item.tab.dataset.index = String(index);
+      item.tab.disabled = this.disabled || panel.hasAttribute('disabled');
+      const label = panel.getAttribute('label') || panel.getAttribute('value') || `Tab ${index + 1}`;
+      if (item.tab.firstChild?.textContent !== label) item.tab.replaceChildren(document.createTextNode(label), item.marker);
+      panel.slot = item.slot.name;
+      if (tablist.children[index] !== item.tab) tablist.insertBefore(item.tab, tablist.children[index] || null);
+      if (panelRoot.children[index] !== item.wrapper) panelRoot.insertBefore(item.wrapper, panelRoot.children[index] || null);
+      return item;
     });
+    for (const item of previous.values()) {
+      item.tab.remove();
+      item.wrapper.remove();
+      if (item.panel.slot === item.slot.name) {
+        if (item.originalSlot === null) item.panel.removeAttribute('slot');
+        else item.panel.slot = item.originalSlot;
+      }
+    }
     if (!this.items.length) {
       this.selectedIndex = 0;
       return;
     }
-    const retained = oldValue ? this.items.findIndex((item) => item.panel.getAttribute('value') === oldValue) : -1;
+    const retained = this.requestedValue
+      ? this.items.findIndex(item => item.panel.getAttribute('value') === this.requestedValue)
+      : this.items.findIndex(item => item.panel === selectedPanel);
     if (retained >= 0) this.selectedIndex = retained;
     this.requestedValue = '';
     this.selectedIndex = Math.max(0, Math.min(this.selectedIndex, this.items.length - 1));
@@ -122,19 +145,17 @@ export class KomaTabs extends KomaElement {
     }
     this.applySelection();
     this.label(tablist, 'Tabs');
-    if (focused !== null && focused !== undefined) {
-      const tab = this.items[Number(focused)]?.tab;
-      if (tab && !tab.disabled) tab.focus();
-    }
+    if (focused instanceof HTMLElement && focused.isConnected && this.root.activeElement !== focused) focused.focus();
   }
 
   private applySelection(): void {
     this.items.forEach((item, index) => {
       const selected = index === this.selectedIndex;
+      if (!selected && item.panel.contains(document.activeElement)) this.items[this.selectedIndex]?.tab.focus();
       item.tab.tabIndex = selected && !item.tab.disabled ? 0 : -1;
       item.tab.setAttribute('aria-selected', String(selected));
-      const panel = item.tab.getAttribute('aria-controls');
-      this.query<HTMLElement>(`#${CSS.escape(panel || '')}`).hidden = !selected;
+      item.wrapper.hidden = !selected;
+      item.wrapper.inert = !selected;
     });
   }
 
@@ -142,21 +163,42 @@ export class KomaTabs extends KomaElement {
     if (!this.items.length) return;
     const next = Math.max(0, Math.min(index, this.items.length - 1));
     if ((user && this.disabled) || this.items[next].panel.hasAttribute('disabled')) return;
-    if (next === this.selectedIndex) {
-      this.applySelection();
-      return;
-    }
+    const previous = this.selectedIndex;
+    const origin = user ? this.items[previous]?.marker.getBoundingClientRect() : undefined;
+    cancelMotion(this.root);
+    if (next === previous) { this.applySelection(); return; }
     this.selectedIndex = next;
     this.applySelection();
     const item = this.items[next];
     if (user) {
-      feedback(this, 'sweep', item.tab);
+      if (motionEnabled(this) && origin) {
+        const destination = item.marker.getBoundingClientRect();
+        const direction = Math.sign(next - previous);
+        const full = richMotion(this);
+        const distance = origin.left - destination.left;
+        const width = Math.max(1, destination.width);
+        const stretchLeft = Math.min(origin.left, destination.left) - destination.left;
+        const stretchWidth = Math.max(origin.right, destination.right) - Math.min(origin.left, destination.left);
+        animateMotion(this, item.marker, full ? [
+          { transform: `translateX(${distance}px) scaleX(${origin.width / width})` },
+          { transform: `translateX(${stretchLeft}px) scaleX(${stretchWidth / width})`, offset: .42 },
+          { transform: 'translateX(0) scaleX(1)' },
+        ] : [
+          { transform: `translateX(${-direction * 5}px) scaleX(.88)` },
+          { transform: 'translateX(0) scaleX(1)' },
+        ], { duration: full ? 280 : 140, easing: 'cubic-bezier(.22,.72,.24,1)' });
+        animateMotion(this, item.wrapper, [
+          { opacity: full ? .72 : .9, transform: `translateX(${direction * (full ? 7 : 2)}px)` },
+          { opacity: 1, transform: 'translateX(0)' },
+        ], { duration: full ? 210 : 120, easing: 'ease-out' });
+      }
       this.emit('change', { index: next, value: this.value, label: item.tab.textContent || '' });
     }
   }
 
   get selected(): number { return this.selectedIndex; }
   set selected(value: number) {
+    cancelMotion(this.root);
     this.requestedValue = '';
     const next = Number.isFinite(value) ? Math.trunc(value) : 0;
     if (this.items.length) this.select(next, false);
@@ -170,6 +212,7 @@ export class KomaTabs extends KomaElement {
     return this.items[this.selectedIndex]?.panel.getAttribute('value') ?? this.requestedValue;
   }
   set value(value: string) {
+    cancelMotion(this.root);
     if (!this.items.length) { this.requestedValue = String(value); return; }
     const index = this.items.findIndex((item) => item.panel.getAttribute('value') === value);
     if (index >= 0) this.select(index, false);

@@ -6,6 +6,7 @@
     <meta name="color-scheme" content="light dark" />
     <meta name="description" content="KOMA，一个有点戏、刚刚好的原创 Web Components 交互组件实验室。原生语义、轻量动效、自由组合。" />
     <title>KOMA — 有点戏，刚刚好。</title>
+    <link rel="stylesheet" href="/src/tokens.css" />
     <link rel="stylesheet" href="/gallery/style.css" />
     <script type="module" src="/gallery/main.ts"></script>
   </head>
@@ -14,9 +15,9 @@
     <aside class="sidebar" aria-label="站点导航">
       <a class="wordmark" href="#top" aria-label="KOMA 首页">KOMA<span class="brand-mark" aria-hidden="true">✳</span></a>
       <p class="sidebar-tagline">小小交互，也有好戏。</p>
-      <div class="version"><span class="status-dot" aria-hidden="true"></span> COMPONENT LIBRARY <span>v0.2</span></div>
+      <div class="version"><span class="status-dot" aria-hidden="true"></span> COMPONENT LIBRARY <span>v0.3</span></div>
       <nav class="main-nav" aria-label="主要导航">
-        <a href="#components" class="nav-link is-current" aria-current="location"><span>组件总览</span><span class="nav-count" data-component-count>24</span></a>
+        <a href="#components" class="nav-link is-current" aria-current="location"><span>组件总览</span><span class="nav-count" data-component-count>48</span></a>
         <a href="#workbench" class="nav-link"><span>组合工作台</span><span aria-hidden="true">↗</span></a>
         <a href="#playground" class="nav-link"><span>表单实验室</span><span aria-hidden="true">↗</span></a>
         <a href="#start" class="nav-link"><span>开始使用</span><span aria-hidden="true">↗</span></a>
@@ -28,7 +29,7 @@
 
     <div class="page" id="top">
       <header class="topbar">
-        <span class="breadcrumb">KOMA <span aria-hidden="true">/</span> <strong>组件与交互</strong><span class="release-label">COLLECTION 02</span></span>
+        <span class="breadcrumb">KOMA <span aria-hidden="true">/</span> <strong>组件与场景</strong><span class="release-label">COLLECTION 03</span></span>
         <div class="display-controls">
           <label class="select-control"><span>外观</span><select id="theme" aria-label="选择外观"><option value="light">浅色</option><option value="dark">深色</option></select></label>
           <span class="toolbar-divider" aria-hidden="true"></span>
@@ -41,17 +42,17 @@
       <main id="main">
         <section class="hero" aria-labelledby="hero-title">
           <div class="hero-copy">
-            <p class="eyebrow"><span class="tiny-cross" aria-hidden="true">＋</span> A LITTLE CHARACTER. A COMPLETE SYSTEM.</p>
+            <p class="eyebrow"><span class="tiny-cross" aria-hidden="true">＋</span> NATIVE CONTROLS. REAL WORKFLOWS.</p>
             <h1 id="hero-title">有点戏，<br /><span class="title-accent">刚刚好。</span></h1>
-            <p class="hero-description">从一个顺手的按钮，到一个完整的工作台。<br /><span data-component-count>24</span> 类原生组件，细节到位，组合自由。</p>
+            <p class="hero-description">有自己的手感，也能完成真实任务。<br />从输入校验到提交反馈，从查询列表到详情编辑。<a class="inline-link" href="#coverage">查看能力与边界 ↗</a></p>
             <div class="hero-actions"><koma-button id="hero-launch" variant="primary">试试手感 <span aria-hidden="true">↗</span></koma-button><a class="text-link" href="#components">逛逛组件 <span aria-hidden="true">↓</span></a></div>
-            <p id="hero-status" class="hero-status" role="status">点一下，感受一次真实的交互反馈。</p>
-            <div class="hero-metrics"><span><strong data-component-count>24</strong> 类组件</span><span><strong id="state-count">48</strong> 组状态示例</span><span><strong>0</strong> 运行时依赖</span></div>
+            <p id="hero-status" class="hero-status" role="status">按住，再松开。这里演示的是点击反馈，不代表业务成功。</p>
+            <div class="hero-metrics"><span><strong>2</strong> 条完整场景链路</span><span><strong id="state-count">108</strong> 组状态示例</span><span><strong>0</strong> 运行时依赖</span></div>
           </div>
           <div class="hero-art" aria-hidden="true">
-            <div class="art-caption"><span>A SYSTEM, NOT JUST A BUTTON.</span><span>001—024</span></div>
+            <div class="art-caption"><span>A SYSTEM, NOT JUST A BUTTON.</span><span>INPUT → OUTCOME</span></div>
             <div class="art-grid"></div>
-            <div class="specimen-board"><div class="specimen-top"><span>K / INTERACTION STUDY</span><span>02</span></div><div class="specimen-title">SMALL THINGS.<br /><em>THOUGHT THROUGH.</em></div><div class="specimen-controls"><span class="specimen-pill">✓ 细节到位</span><span class="specimen-circle">↗</span><span class="specimen-toggle"></span></div><div class="specimen-line"><span>FORM</span><span>FEEDBACK</span><span>COMPOSITION</span></div></div>
+            <div class="specimen-board"><div class="specimen-top"><span>K / INTERACTION STUDY</span><span>03</span></div><div class="specimen-title">PRESS. FLIP.<br /><em>MAKE A MARK.</em></div><div class="specimen-controls"><span class="specimen-pill">三种动作，各有性格</span><span class="specimen-circle">↗</span><span class="specimen-toggle"></span></div><div class="specimen-line"><span>STAMP</span><span>GEL</span><span>COMET</span></div></div>
             <div class="specimen-chip chip-one">quiet at rest.</div><div class="specimen-chip chip-two">alive in your hands. ✳</div>
           </div>
         </section>
@@ -60,34 +61,64 @@
         <section class="token-bench" aria-label="主题与交互设置"><div><span class="eyebrow">MAKE IT YOURS</span><p>你的强调色，你的节奏。</p></div><div class="accent-options" role="group" aria-label="强调色"><button type="button" data-accent="lime" aria-label="酸橙绿强调色" aria-pressed="true"><span class="accent-swatch swatch-lime"></span>酸橙</button><button type="button" data-accent="apricot" aria-label="杏橙强调色" aria-pressed="false"><span class="accent-swatch swatch-apricot"></span>杏橙</button><button type="button" data-accent="sky" aria-label="晴空蓝强调色" aria-pressed="false"><span class="accent-swatch swatch-sky"></span>晴空</button></div><code id="token-accent">--koma-accent: #d5f36b;</code></section>
 
         <section id="components" class="components-section" aria-labelledby="components-title">
-          <div class="section-heading"><div><p class="eyebrow">THE COMPONENTS / 01</p><h2 id="components-title">小组件，完整的回应<span class="heading-period">.</span></h2></div><p class="section-aside">不止一种默认样子。<br />打开「状态与用法」，看完整细节。</p></div>
+          <div class="section-heading"><div><p class="eyebrow">COMPONENTS / 01</p><h2 id="components-title">有性格，更要有完整的行为<span class="heading-period">.</span></h2></div><p class="section-aside">先试三个原创动作，再按能力查找。<br />状态、边界和 API 放在每个示例旁。</p></div>
           <div class="collection-toolbar">
             <div class="category-filter" role="group" aria-label="筛选组件类别">
-              <button class="filter-button is-active" type="button" data-category="all" aria-pressed="true">全部 <span data-component-count>24</span></button>
+              <button class="filter-button is-active" type="button" data-category="all" aria-pressed="true">全部 <span data-component-count>48</span></button>
               <button class="filter-button" type="button" data-category="action" aria-pressed="false">操作</button>
-              <button class="filter-button" type="button" data-category="input" aria-pressed="false">表单</button>
+              <button class="filter-button" type="button" data-category="foundation" aria-pressed="false">基础与布局</button>
+              <button class="filter-button" type="button" data-category="input" aria-pressed="false">输入与选择</button>
+              <button class="filter-button" type="button" data-category="file" aria-pressed="false">日期与文件</button>
+              <button class="filter-button" type="button" data-category="form" aria-pressed="false">表单组织</button>
               <button class="filter-button" type="button" data-category="overlay" aria-pressed="false">浮层</button>
               <button class="filter-button" type="button" data-category="feedback" aria-pressed="false">反馈</button>
               <button class="filter-button" type="button" data-category="navigation" aria-pressed="false">导航</button>
               <button class="filter-button" type="button" data-category="display" aria-pressed="false">展示</button>
+              <button class="filter-button" type="button" data-category="data" aria-pressed="false">结构化数据</button>
             </div>
             <label class="search-field"><span aria-hidden="true">⌕</span><input type="search" id="component-search" placeholder="搜索组件…" aria-label="搜索组件名称或用途" autocomplete="off" /><kbd aria-hidden="true">/</kbd></label>
           </div>
-          <div class="results-line"><p id="result-status" role="status">显示全部 24 个组件</p><span>实时交互 · 状态与 API · 可复制代码</span></div>
-          <div id="component-grid" class="component-grid"></div>
+          <div class="results-line"><p id="result-status" role="status">显示全部 48 个组件</p><span>实时交互 · 状态与 API · 可复制代码</span></div>
+          <div id="motion-studies" class="motion-studies"><div class="study-toolbar"><div><p class="eyebrow">MOTION / DETAIL</p><p id="study-speed-note" role="status">展示区和状态预览可反复操作；慢放不影响组合工作台。</p></div><label class="select-control"><span>演示速度</span><select id="study-speed" aria-label="选择动效演示速度"><option value="1">正常 1×</option><option value="0.35">慢放 0.35×</option></select></label></div><div id="motion-grid" class="motion-grid"></div></div>
+          <div id="gallery-component-grid" class="component-grid"></div>
           <div id="empty-state" class="empty-state" hidden><span aria-hidden="true">⌕</span><h3>还没找到这个小组件</h3><p>换个关键词，或看看全部组件。</p><button id="clear-search" class="plain-button" type="button">清除筛选</button></div>
         </section>
 
         <section id="workbench" class="workbench-section" aria-labelledby="workbench-title">
-          <div class="section-heading"><div><p class="eyebrow">IN CONTEXT / 02</p><h2 id="workbench-title">单个顺手，搭在一起也合拍。</h2></div><p class="section-aside">不是静态截图。<br />新建、编辑、筛选，都可以试。</p></div>
-          <div class="workspace"><div class="workspace-top"><koma-breadcrumb label="工作台位置"><a href="#workbench">灵感工作室</a><span aria-current="page">我的项目</span></koma-breadcrumb><div class="workspace-person"><koma-avatar name="林可" size="sm"></koma-avatar><span>林可的工作室</span></div></div><div class="workspace-heading"><div><h3>想法，都有自己的进度。</h3><p id="project-count">3 个项目 · 仅当前页面</p></div><koma-button id="new-project">＋ 新建项目</koma-button></div><div class="workspace-toolbar"><koma-select id="project-filter" label="项目状态" value="all" size="sm"><option value="all">全部项目</option><option value="draft">构思中</option><option value="active">制作中</option><option value="done">已交付</option></koma-select><button id="preview-skeleton" class="small-text-button" type="button" aria-pressed="false">查看骨架状态</button><koma-badge variant="accent">LOCAL ONLY</koma-badge></div><div id="project-list" class="project-list"></div><p id="project-empty" class="workspace-empty" hidden>这个状态暂时没有项目。换个筛选，或新建一个。</p><div id="project-skeleton" class="project-list" hidden><koma-skeleton variant="card" label="卡片占位样式一"></koma-skeleton><koma-skeleton variant="card" label="卡片占位样式二"></koma-skeleton><koma-skeleton variant="card" label="卡片占位样式三"></koma-skeleton></div><div class="workspace-bottom"><p id="workspace-status" role="status">仅在当前页面读写示例数据，刷新后恢复，不发送到服务器。进度数值为版面示例。</p><span>COMPOSED WITH KOMA ↗</span></div></div>
-          <koma-dialog id="project-dialog" heading="新建一个本地项目" description="只修改当前页面的项目数据，刷新后恢复，不会发送到服务器。"><form id="project-form" class="project-form"><koma-input name="title" label="项目名称" placeholder="给这个想法起个名字" required maxlength="40" helper="最多 40 个字符。"></koma-input><koma-textarea name="description" label="一句话说明" placeholder="你想完成什么？" rows="3" maxlength="160" counter></koma-textarea><div class="project-form-row"><koma-select name="stage" label="当前状态" value="draft"><option value="draft">构思中</option><option value="active">制作中</option><option value="done">已交付</option></koma-select><koma-number-input name="frames" label="关键帧数量" min="1" max="240" step="1" value="12" required></koma-number-input></div><div class="project-form-actions"><koma-button id="cancel-project" variant="secondary">取消</koma-button><koma-button type="submit">应用到本页 ↗</koma-button></div></form></koma-dialog>
+          <div class="section-heading"><div><p class="eyebrow">QUERY → LIST → DETAIL → EDIT / 02</p><h2 id="workbench-title">从找到它，到改好它。</h2></div><p class="section-aside">真实的本地数据与原生表单。<br />没有模拟请求，也没有假保存。</p></div>
+          <div class="workspace">
+            <div class="workspace-top"><koma-breadcrumb label="工作台位置"><a href="#workbench">灵感工作室</a><span aria-current="page">我的项目</span></koma-breadcrumb><div class="workspace-person"><koma-avatar name="林可" size="sm"></koma-avatar><span>林可的工作室</span></div></div>
+            <div class="workspace-heading"><div><h3>想法，都有自己的进度。</h3><p id="project-count">3 个项目 · 仅当前页面</p></div><koma-button id="new-project">＋ 新建项目</koma-button></div>
+            <div class="workspace-toolbar">
+              <koma-input id="project-query" type="search" label="搜索项目" placeholder="名称、说明或负责人" size="sm" maxlength="100"></koma-input>
+              <koma-select id="project-filter" label="项目状态" value="all" size="sm"><option value="all">全部项目</option><option value="draft">构思中</option><option value="active">制作中</option><option value="done">已交付</option></koma-select>
+              <div class="project-view-switch" role="group" aria-label="项目展示方式"><button type="button" data-project-view="cards" aria-label="切换为卡片视图" aria-pressed="true">卡片</button><button type="button" data-project-view="table" aria-label="切换为表格视图" aria-pressed="false">表格</button></div>
+              <button id="preview-skeleton" class="small-text-button" type="button" aria-pressed="false">查看骨架状态</button>
+              <koma-badge variant="accent">LOCAL ONLY</koma-badge>
+            </div>
+            <div id="project-list" class="project-list"></div>
+            <koma-table id="project-table" label="项目查询结果" hidden></koma-table>
+            <koma-empty id="project-empty" heading="没有匹配的项目" description="换个关键词、清除筛选，或新建一个本地项目。" hidden><koma-button id="clear-project-query" variant="secondary">清除查询条件</koma-button></koma-empty>
+            <div id="project-skeleton" class="project-list" hidden><koma-skeleton variant="card" label="卡片占位样式一"></koma-skeleton><koma-skeleton variant="card" label="卡片占位样式二"></koma-skeleton><koma-skeleton variant="card" label="卡片占位样式三"></koma-skeleton></div>
+            <koma-pagination id="project-pagination" label="项目分页" page-size="3" total="3" hidden></koma-pagination>
+            <div class="workspace-bottom"><p id="workspace-status" role="status">仅在当前页面读写示例数据，刷新后恢复，不发送到服务器。进度数值为版面示例。</p><span>COMPOSED WITH KOMA ↗</span></div>
+          </div>
+          <koma-drawer id="project-detail" heading="项目详情" description="读取当前页面的同一份项目数据。" placement="end"><div id="project-detail-content" class="project-detail-content"></div><div slot="footer"><koma-button id="edit-detail-project">编辑此项目 ↗</koma-button></div></koma-drawer>
+          <koma-dialog id="project-dialog" heading="新建一个本地项目" description="只修改当前页面的项目数据，刷新后恢复，不会发送到服务器。">
+            <koma-form error-summary label="项目编辑表单"><form id="project-form" class="project-form">
+              <koma-input name="title" label="项目名称" placeholder="给这个想法起个名字" required pattern=".*\S.*" maxlength="40" helper="最多 40 个字符，至少包含一个非空白字符。"></koma-input>
+              <koma-textarea name="description" label="一句话说明" placeholder="你想完成什么？" rows="3" maxlength="160" counter></koma-textarea>
+              <div class="project-form-row"><koma-select name="stage" label="当前状态" value="draft"><option value="draft">构思中</option><option value="active">制作中</option><option value="done">已交付</option></koma-select><koma-number-input name="frames" label="关键帧数量" min="1" max="240" step="1" value="12" required></koma-number-input></div>
+              <div class="project-form-actions"><koma-button id="cancel-project" variant="secondary">取消</koma-button><koma-button type="submit">应用到本页 ↗</koma-button></div>
+            </form></koma-form>
+          </koma-dialog>
         </section>
 
         <section id="playground" class="playground-section" aria-labelledby="playground-title">
-          <div class="section-heading"><div><p class="eyebrow">NATIVE FIRST / 03</p><h2 id="playground-title">好看之外，表单也要站得住。</h2></div><span class="section-label">真实 FormData</span></div>
+          <div class="section-heading"><div><p class="eyebrow">INPUT → VALIDATE → SUBMIT → FEEDBACK / 03</p><h2 id="playground-title">从输入，到一份真实结果。</h2></div><span class="section-label">真实 FormData</span></div>
           <div class="form-lab">
             <div class="form-side"><div class="panel-topline"><span class="panel-dot" aria-hidden="true"></span><span>你的灵感工作台</span><span class="mono">FORM / 01</span></div><p class="form-intro">调整偏好，再提交一次。没有服务端，<br class="desktop-break" />只有浏览器里真实的表单数据。</p>
+              <koma-form error-summary label="偏好设置表单">
               <form id="preferences-form">
                 <div class="form-fields"><koma-input name="nickname" label="怎么称呼你 *" value="小可" placeholder="输入你的名字" required maxlength="30" helper="重置会恢复初始值。"></koma-input><koma-input name="email" type="email" label="邮箱（选填）" placeholder="you@example.com" helper="试试输入不合法的邮箱并提交。"></koma-input></div>
                 <koma-radio name="workspace" label="工作方式" value="solo"><option value="solo" selected>独自专注</option><option value="team">一起创作</option></koma-radio>
@@ -98,6 +129,7 @@
                 <div class="form-actions"><koma-button variant="primary" type="submit">读取表单数据 <span aria-hidden="true">↗</span></koma-button><koma-button variant="ghost" type="reset">恢复默认</koma-button></div>
                 <p id="form-status" class="form-status" role="status">仅本页演示，不发送、不保存任何数据。</p>
               </form>
+              </koma-form>
             </div>
             <div class="form-output"><div class="output-heading"><span><span class="live-dot" aria-hidden="true"></span> 浏览器里的真实结果</span><span class="mono">FormData</span></div><pre id="form-data" tabindex="0" aria-label="表单数据结果">// 等你按下「读取表单数据」
 // 将在这里显示 FormData 的键值对。
@@ -105,14 +137,38 @@
           </div>
         </section>
 
-        <section id="principles" class="principles" aria-labelledby="principles-title"><div class="section-heading"><div><p class="eyebrow">DESIGN DETAILS / 04</p><h2 id="principles-title">统一的，不止颜色。</h2></div></div><div class="principle-grid"><article><span class="principle-number">01 / 尺寸与层级</span><h3>一套尺度，贯穿整页。</h3><p>sm / md / lg 共享高度与字号；文字、边框、圆角和状态色保持同一套语言。</p><code class="token-line">--koma-control-height: 44px;</code></article><article><span class="principle-number">02 / 原生与语义</span><h3>键盘、表单、焦点，不打折。</h3><p>用真实控件和原生顶层弹窗。错误要解释原因，禁用有明确边界，不靠颜色猜状态。</p></article><article><span class="principle-number">03 / 动态与节奏</span><h3>重要的动作，才值得强调。</h3><p>主操作有冲击感，切换和输入更克制。动效可关闭，系统减少动态效果偏好始终优先。</p></article></div></section>
+        <section id="coverage" class="coverage-section" aria-labelledby="coverage-title">
+          <div class="section-heading"><div><p class="eyebrow">CAPABILITIES, NOT ALIASES / 04</p><h2 id="coverage-title">能力、契约和边界，一起说明。</h2></div></div>
+          <div class="coverage-scroll" role="region" aria-label="基础能力与验收入口" tabindex="0"><table class="coverage-table"><caption class="sr-only">基础组件覆盖、场景入口与使用边界</caption><thead><tr><th scope="col">能力</th><th scope="col">验收入口</th><th scope="col">明确的边界</th></tr></thead><tbody>
+            <tr><th scope="row">输入与表单</th><td>原生所有权、默认值、校验、FormData、重置</td><td>Form 增强真实 form；文件选择不是上传服务，accept 不能替代服务端校验。</td></tr>
+            <tr><th scope="row">查询与数据</th><td>工作台关键词 / 状态筛选、分页、卡片与表格、详情、编辑</td><td>示例只读写本页数据；Table / Tree 不虚称 DataGrid 或虚拟化，大数据由调用方分页。</td></tr>
+            <tr><th scope="row">交互与状态</th><td>每张卡片的状态示例、键盘、焦点、禁用与错误</td><td>按适用范围提供状态；不让静态组件假装拥有加载、按下或业务成功。</td></tr>
+            <tr><th scope="row">视觉与主题</th><td>tokens.css、浅深主题、强调色、密度、动效等级</td><td>CSS 变量优先；::part 仅调整公开部件。基础逻辑布局支持方向继承，整体 Gallery 为中文 LTR。</td></tr>
+            <tr><th scope="row">别名与扩展</th><td>Number Input = InputNumber；Rating = Rate；Accordion = Collapse</td><td>Dialog/Modal、Toast/Message 不重复实现。级联、编辑网格、富文本与图表等增强项不列为基础覆盖。</td></tr>
+          </tbody></table></div>
+          <div class="engineering-grid">
+            <details class="engineering-note"><summary>数据与事件约定</summary><p>属性提供声明式默认值，.value / .checked 等属性读写当前状态。程序赋值保持静默；用户操作发出原生语义的 input / change。受控用法由调用方监听事件后回写属性，不附带框架包装器。</p><p>原生 a、button、form 和消费者插槽 DOM 保留。复杂内容通过插槽或 Table 的 Node 渲染函数扩展，不解析用户 HTML 字符串。</p></details>
+            <details class="engineering-note"><summary>主题、样式隔离与国际化范围</summary><p>独立引入 dist/tokens.css，以 data-koma-theme="light|dark" 指定作用域，或使用系统主题。品牌色覆盖 --koma-accent 与 --koma-accent-ink；间距、字体、层级和动效 token 均可独立覆盖。组件样式位于 Shadow DOM。</p><p>日期和时间保留原生本地化分段编辑，另有自绘纸历和 24 小时时间列；文件对话框仍由系统提供。纸历按语言生成日期和周起始，时间面板目前为中文。整体尚不宣称完整国际化；逻辑布局和抽屉方向可继承 dir，完整 RTL 产品仍需按目标场景验收。</p></details>
+            <details class="engineering-note"><summary>SSR 与框架接入策略</summary><p>组件注册入口依赖浏览器 DOM，不应在 Node 服务端直接求值。服务端可输出标签、文本插槽和主题 CSS；在客户端挂载阶段动态引入注册入口。涉及首屏提交或无脚本访问的关键表单，请同时提供原生 HTML 回退。</p><pre><code>if (typeof window !== 'undefined') {
+  await import('./dist/index.js');
+}</code></pre><p>支持单组件入口 dist/components/button.js。Vue 配置 isCustomElement；React 等框架使用原生属性和 addEventListener。构建会输出 .d.ts 与源码映射。</p></details>
+            <details class="engineering-note"><summary>质量、版本与升级</summary><p>项目提供交互回归、自动可访问性检查和视觉快照入口。自动检查不能替代真实读屏或跨浏览器人工测试；当前确认范围以实际运行结果为准，不将未运行的 CI 或浏览器记作通过。</p><p>0.x 的新能力或破坏性变更使用次版本，兼容修复使用补丁版本。README 说明公共契约，CHANGELOG 记录变化与升级路径；废弃接口先给出替代与迁移说明，不静默保留无效别名。</p></details>
+          </div>
+        </section>
 
-        <section id="start" class="start-section" aria-labelledby="start-title"><div class="start-copy"><p class="eyebrow">MAKE IT YOURS / 05</p><h2 id="start-title">下一幕，<br />在你的界面里。</h2><p>本地组件库，尚未发布到 npm。<br />安装开发依赖，启动 Gallery，或构建带类型声明的独立组件。</p><span class="local-badge"><span class="status-dot" aria-hidden="true"></span> LOCAL PROJECT · COLLECTION 02</span></div><div class="start-code"><div class="code-file"><span>项目目录 / terminal</span><span aria-hidden="true">↙</span></div><pre><code><span class="code-comment"># 在 koma-ui 目录运行</span>
+        <section id="principles" class="principles" aria-labelledby="principles-title"><div class="section-heading"><div><p class="eyebrow">DESIGN DETAILS / 05</p><h2 id="principles-title">统一的，不止颜色。</h2></div></div><div class="principle-grid"><article><span class="principle-number">01 / 尺寸与层级</span><h3>一套尺度，贯穿整页。</h3><p>sm / md / lg 共享高度与字号；文字、边框、圆角和状态色保持同一套语言。</p><code class="token-line">--koma-control-height: 44px;</code></article><article><span class="principle-number">02 / 原生与语义</span><h3>键盘、表单、焦点，不打折。</h3><p>用真实控件和原生顶层弹窗。错误要解释原因，禁用有明确边界，不靠颜色猜状态。</p></article><article><span class="principle-number">03 / 动态与节奏</span><h3>重要的动作，才值得强调。</h3><p>主操作有冲击感，切换和输入更克制。动效可关闭，系统减少动态效果偏好始终优先。</p></article></div></section>
+
+        <section id="start" class="start-section" aria-labelledby="start-title"><div class="start-copy"><p class="eyebrow">MAKE IT YOURS / 06</p><h2 id="start-title">下一幕，<br />在你的界面里。</h2><p>本地组件库，尚未发布到 npm。<br />安装开发依赖，启动 Gallery，或构建带类型声明与主题 CSS 的独立组件。</p><span class="local-badge"><span class="status-dot" aria-hidden="true"></span> LOCAL PROJECT · COLLECTION 03</span></div><div class="start-code"><div class="code-file"><span>项目目录 / terminal</span><span aria-hidden="true">↙</span></div><pre><code><span class="code-comment"># 在 koma-ui 目录运行</span>
 npm install
 npm run dev
 npm run build
+npm run check
+npm run test:interaction
+npm run test:a11y
+npm run test:visual
 
 <span class="code-comment"># 构建后，在你的页面中引入本地文件</span>
+&lt;link rel="stylesheet" href="./dist/tokens.css"&gt;
 &lt;script type="module"&gt;
   import './dist/index.js';
 &lt;/script&gt;

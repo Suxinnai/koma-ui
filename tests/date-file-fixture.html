@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KOMA native date, time and local file fixtures</title>
+  <script type="module" src="/dist/index.js"></script>
+  <style>
+    body { margin: 24px; font: 14px system-ui; }
+    form, fieldset { display: flex; flex-wrap: wrap; align-items: start; gap: 24px; }
+    form { margin-block-end: 30px; }
+  </style>
+</head>
+<body>
+  <form id="date-file-form" enctype="multipart/form-data">
+    <koma-date-picker id="date" name="date" label="计划日期" value="2026-11-20" min="2026-01-01" max="2026-12-31" required helper="浏览器本地化显示；提交 ISO 日期。"></koma-date-picker>
+    <koma-time-picker id="time" name="time" label="开始时间" value="09:30" min="09:00" max="18:00" step="900" required helper="本地时间，每 15 分钟。"></koma-time-picker>
+    <koma-upload id="upload" name="attachments" label="项目附件" accept=".txt,text/plain" multiple required helper="仅本地选择；服务端仍需验证。"></koma-upload>
+    <button id="submit" type="submit">提交本地表单</button>
+    <button id="reset" type="reset">重置</button>
+  </form>
+  <output id="submissions">0</output>
+  <form id="disabled-form">
+    <fieldset id="disabled-fields" disabled>
+      <koma-date-picker id="disabled-date" name="disabled-date" label="禁用日期" value="2026-11-20" required></koma-date-picker>
+      <koma-time-picker id="disabled-time" name="disabled-time" label="禁用时间" value="09:30" required></koma-time-picker>
+      <koma-upload id="disabled-upload" name="disabled-files" label="禁用附件" required multiple></koma-upload>
+    </fieldset>
+  </form>
+  <form id="single-form"><koma-upload id="single" name="single" label="单文件"></koma-upload></form>
+  <script type="module">
+    window.dateFileEvents = [];
+    for (const type of ['input', 'change']) document.addEventListener(type, event => {
+      if (event.target.localName.startsWith('koma-')) window.dateFileEvents.push({ id: event.target.id, type });
+    });
+    document.querySelector('#date-file-form').addEventListener('submit', event => {
+      event.preventDefault();
+      const output = document.querySelector('#submissions');
+      output.textContent = String(Number(output.textContent) + 1);
+    });
+  </script>
+</body>
+</html>

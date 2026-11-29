@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en" data-koma-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KOMA visual contracts</title>
+  <link rel="stylesheet" href="/dist/tokens.css">
+  <style>
+    html { background: var(--koma-paper); color: var(--koma-ink); font: 14px/1.5 Arial, sans-serif; --koma-font-family: Arial, sans-serif; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    #specimens { padding: 24px; max-width: 1080px; margin-inline: auto; }
+    h1 { font-size: 22px; margin: 0 0 20px; }
+    h2 { font-size: 14px; margin: 0 0 16px; }
+    .sheets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+    section { min-width: 0; padding: 20px; border: 1px solid var(--koma-border); border-radius: var(--koma-radius); }
+    .row { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; }
+    .stack { display: grid; gap: 18px; }.stack > * { max-width: 100%; }
+    koma-input, koma-select, koma-textarea, koma-slider, koma-table, koma-tree, koma-skeleton { width: 100%; }
+    .wide { grid-column: 1 / -1; }
+    button { font: inherit; }
+    .layout-sample { display: block; min-width: 0; padding: 9px; border: 1px solid var(--koma-border); border-radius: 3px 6px 2px 4px; background: color-mix(in srgb, var(--koma-accent) 12%, var(--koma-paper)); overflow-wrap: anywhere; }
+    .foundation-stack { display: grid; gap: 14px; }
+    .foundation-stack koma-space, .foundation-stack koma-flex, .foundation-stack koma-grid { width: 100%; }
+    koma-date-picker, koma-time-picker, koma-upload, koma-form { width: 100%; }
+    koma-image { width: 100%; max-width: 220px; }
+    @media (max-width: 600px) { #specimens { padding: 16px; }.sheets { grid-template-columns: minmax(0, 1fr); }section { padding: 16px; } }
+  </style>
+</head>
+<body>
+  <main id="specimens">
+    <h1>KOMA / native surfaces</h1>
+    <div class="sheets">
+      <section><h2>Action and selection</h2><div class="stack"><div class="row"><koma-button>Make a mark</koma-button><koma-button variant="secondary">Secondary</koma-button><koma-button disabled>Disabled</koma-button></div><div class="row"><koma-checkbox checked>Keep draft</koma-checkbox><koma-switch label="Reminders" checked></koma-switch></div><koma-slider label="Energy" value="65" unit="%"></koma-slider><koma-radio label="Workspace"><option value="solo" selected>Solo</option><option value="team">Team</option></koma-radio></div></section>
+      <section><h2>Native editing states</h2><div class="stack"><koma-input label="Email" value="artist@example.com" helper="Shared form contract"></koma-input><koma-input label="Required title" error="Please enter a title."></koma-input><koma-select label="Stage"><option>Draft</option><option>Active</option></koma-select><koma-textarea label="Notes" value="A small detail with a clear purpose." rows="2" counter maxlength="120"></koma-textarea><koma-number-input label="Frames" value="24" min="1" max="60"></koma-number-input></div></section>
+      <section><h2>Material and feedback</h2><div class="stack"><div class="row"><koma-avatar name="Alex Kim"></koma-avatar><koma-badge variant="success" dot>Ready</koma-badge><koma-tag removable>Motion</koma-tag><koma-loading label="Reading content" inline></koma-loading></div><koma-alert heading="Local example">No request is being simulated.</koma-alert><koma-progress label="Actual value" value="56"></koma-progress><koma-skeleton lines="3" label="Text placeholder"></koma-skeleton><koma-card><strong slot="header">A stable surface</strong><p>Content stays readable and does not bounce.</p><span slot="footer">One clear hierarchy</span></koma-card></div></section>
+      <section><h2>Structure and empty state</h2><div class="stack"><koma-tree id="visual-tree" label="Project folders"></koma-tree><koma-empty heading="Nothing matches" description="Change the query to find a project."></koma-empty><koma-pagination total="96" page-size="10" page="2" label="Result pages"></koma-pagination></div></section>
+      <section><h2>Editorial and layout primitives</h2><div class="foundation-stack"><koma-space gap="sm" align="center"><koma-icon name="calendar" label="Calendar mark"></koma-icon><koma-typography variant="heading" level="3">Paper, ink, intention</koma-typography></koma-space><koma-typography variant="body">A quiet structure for expressive controls.</koma-typography><koma-link href="#visual-table">Read the project ledger</koma-link><koma-divider label="Layout rhythm"></koma-divider><koma-flex gap="sm" wrap><span class="layout-sample">Draft</span><span class="layout-sample">Refine</span><span class="layout-sample">Share</span></koma-flex><koma-grid columns="3" gap="sm"><span class="layout-sample">01</span><span class="layout-sample">02</span><span class="layout-sample">03</span></koma-grid></div></section>
+      <section><h2>Date, time and real file selection</h2><div class="stack"><koma-date-picker label="Planned date" value="2026-11-20" helper="Native editing and a paper calendar."></koma-date-picker><koma-time-picker label="Local time" value="09:30" step="900" helper="Draft first; Apply commits."></koma-time-picker><koma-upload label="Project attachments" multiple helper="Local selection only; no request."></koma-upload></div></section>
+      <section><h2>Form structure and native fields</h2><koma-form><form class="stack"><koma-form-item label="Project title" for="visual-native-title" helper="A real native field, with an owned paper surface."><input id="visual-native-title" name="title" value="Ink studies" required></koma-form-item><koma-form-item for="visual-native-notes"><koma-label for="visual-native-notes" required>Production notes</koma-label><textarea id="visual-native-notes" rows="2">Keep the original DOM and listeners.</textarea></koma-form-item><koma-button type="submit">Read form data</koma-button></form></koma-form></section>
+      <section><h2>Commands, lists and decisions</h2><div class="stack"><koma-menu label="Project commands"><button type="button" value="open">Open draft</button><a href="#visual-table">Read the ledger</a><hr><button type="button" disabled>Archived command</button></koma-menu><div class="row"><koma-dropdown label="More commands"><button type="button" slot="trigger">More commands</button><koma-menu label="More commands"><button type="button">Duplicate locally</button></koma-menu></koma-dropdown><koma-popconfirm heading="Remove this draft?" description="Only requests intent; no business operation."><button type="button" slot="trigger">Request removal</button></koma-popconfirm></div><koma-list label="Reading list"><div>A ruled paper row</div><a href="#visual-table">A real ledger link</a></koma-list><koma-image alt="Image unavailable" src="data:image/png,not-an-image" width="220" height="100"></koma-image></div></section>
+      <section class="wide"><h2>Real table semantics</h2><koma-table id="visual-table" label="Projects"></koma-table></section>
+    </div>
+  </main>
+  <script type="module">
+    import '/dist/index.js';
+    document.documentElement.dataset.komaTheme = new URL(location.href).searchParams.get('theme') === 'dark' ? 'dark' : 'light';
+    const table = document.querySelector('#visual-table');
+    table.columns = [{ key: 'title', label: 'Project', sortable: true }, { key: 'stage', label: 'Stage' }, { key: 'frames', label: 'Frames', align: 'end' }];
+    table.rows = [{ id: 'one', title: 'Everyday motion study', stage: 'Active', frames: 24 }, { id: 'two', title: 'Interface notes', stage: 'Draft', frames: 12 }];
+    document.querySelector('#visual-tree').items = [{ value: 'projects', label: 'Projects', expanded: true, children: [{ value: 'motion', label: 'Motion studies' }, { value: 'notes', label: 'Notes' }] }];
+    document.querySelector('form').addEventListener('submit', event => event.preventDefault());
+    document.body.dataset.ready = 'true';
+  </script>
+</body>
+</html>

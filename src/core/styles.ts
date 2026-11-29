@@ -2,7 +2,7 @@ export const controlStyles = `
   :host {
     --_ink: var(--koma-ink, #202820);
     --_paper: var(--koma-paper, #fffef8);
-    --_muted: var(--koma-muted, #73796b);
+    --_muted: var(--koma-muted, #606b59);
     --_accent: var(--koma-accent, #d5f36b);
     --_on-accent: var(--koma-accent-ink, #202820);
     --_line: var(--koma-border, #dcded3);
@@ -16,7 +16,7 @@ export const controlStyles = `
     display: inline-block;
     max-width: 100%;
     color: var(--_ink);
-    font: 500 var(--_font)/1.5 ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font: 500 var(--_font)/1.5 var(--koma-font-family, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
     vertical-align: middle;
     -webkit-tap-highlight-color: transparent;
   }

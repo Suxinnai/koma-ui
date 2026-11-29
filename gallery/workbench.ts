@@ -1,6 +1,6 @@
-import type { KomaDialog, KomaSelect } from '../src/index.js';
+import type { KomaDialog, KomaDrawer, KomaInput, KomaPagination, KomaSelect, KomaTable, KomaToast, TableColumn } from '../src/index.js';
 
-interface Project { id: string; title: string; description: string; stage: string; frames: number; owner: string; progress: number }
+interface Project extends Record<string, unknown> { id: string; title: string; description: string; stage: string; frames: number; owner: string; progress: number }
 
 function find<T extends HTMLElement>(selector: string): T {
   const element = document.querySelector<T>(selector);
@@ -18,18 +18,58 @@ export function bindWorkbench(): void {
     draft: { label: '构思中', variant: 'neutral' }, active: { label: '制作中', variant: 'accent' }, done: { label: '已交付', variant: 'success' },
   };
   const list = find<HTMLDivElement>('#project-list');
+  const table = find<KomaTable<Project>>('#project-table');
   const filter = find<KomaSelect>('#project-filter');
+  const query = find<KomaInput>('#project-query');
+  const pagination = find<KomaPagination>('#project-pagination');
   const dialog = find<KomaDialog>('#project-dialog');
+  const detail = find<KomaDrawer>('#project-detail');
   const form = find<HTMLFormElement>('#project-form');
   const notice = find<HTMLElement>('#workspace-status');
+  const toast = find<KomaToast>('#gallery-toast');
+  const viewButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-project-view]'));
+  let view: 'cards' | 'table' = 'cards';
+  let previewingSkeleton = false;
   let editingId: string | null = null;
+  let detailId: string | null = null;
   let nextId = 1;
   let focusAfterClose: HTMLElement | undefined;
 
+  function action(project: Project, kind: 'edit' | 'detail', text: string): HTMLButtonElement {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'small-text-button';
+    if (kind === 'edit') button.dataset.projectEdit = project.id;
+    else button.dataset.projectDetail = project.id;
+    button.textContent = text;
+    button.setAttribute('aria-label', `${kind === 'edit' ? '编辑' : '查看'}${project.title}${kind === 'detail' ? '的详情' : ''}`);
+    return button;
+  }
+
+  const columns: TableColumn<Project>[] = [
+    { key: 'title', label: '项目', sortable: true },
+    { key: 'owner', label: '负责人' },
+    { key: 'stage', label: '状态', render: value => stages[String(value)]?.label || String(value) },
+    { key: 'frames', label: '关键帧', align: 'end', sortable: true },
+    { key: 'id', label: '操作', render: (_value, project) => {
+      const actions = document.createElement('span');
+      actions.className = 'project-table-actions';
+      actions.append(action(project, 'detail', '详情'), action(project, 'edit', '编辑'));
+      return actions;
+    } },
+  ];
+  table.columns = columns;
+
   function renderProjects(): void {
+    const term = query.value.trim().toLocaleLowerCase('zh-CN');
+    const visible = projects.filter(project => (filter.value === 'all' || project.stage === filter.value)
+      && (!term || `${project.title} ${project.description} ${project.owner}`.toLocaleLowerCase('zh-CN').includes(term)));
+    if (pagination.total !== visible.length) pagination.total = visible.length;
+    const offset = (pagination.page - 1) * pagination.pageSize;
+    const page = visible.slice(offset, offset + pagination.pageSize);
+    table.rows = page;
     list.replaceChildren();
-    const visible = projects.filter(project => filter.value === 'all' || project.stage === filter.value);
-    for (const project of visible) {
+    for (const project of page) {
       const card = document.createElement('koma-card');
       card.dataset.projectId = project.id;
       const header = document.createElement('div');
@@ -59,18 +99,20 @@ export function bindWorkbench(): void {
       footer.className = 'project-card-footer';
       const frames = document.createElement('span');
       frames.textContent = `${project.frames} 个关键帧`;
-      const edit = document.createElement('button');
-      edit.type = 'button';
-      edit.className = 'small-text-button';
-      edit.dataset.projectEdit = project.id;
-      edit.textContent = '编辑 ↗';
-      edit.setAttribute('aria-label', `编辑${project.title}`);
-      footer.append(frames, edit);
+      const actions = document.createElement('span');
+      actions.className = 'project-table-actions';
+      actions.append(action(project, 'detail', '详情'), action(project, 'edit', '编辑 ↗'));
+      footer.append(frames, actions);
       card.append(header, title, description, progress, footer);
       list.append(card);
     }
-    find<HTMLElement>('#project-empty').hidden = visible.length !== 0;
-    find<HTMLElement>('#project-count').textContent = `${visible.length} 个项目 · 仅当前页面`;
+    list.hidden = previewingSkeleton || view !== 'cards' || visible.length === 0;
+    table.hidden = previewingSkeleton || view !== 'table' || visible.length === 0;
+    find<HTMLElement>('#project-empty').hidden = previewingSkeleton || visible.length !== 0;
+    find<HTMLElement>('#project-skeleton').hidden = !previewingSkeleton;
+    pagination.hidden = previewingSkeleton || visible.length <= pagination.pageSize;
+    find<HTMLElement>('#project-count').textContent = `${visible.length} 个项目 · 仅当前页面${term ? ' · 已按关键词过滤' : ''}`;
+    viewButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.projectView === view)));
   }
 
   function editProject(id: string | null): void {
@@ -85,20 +127,51 @@ export function bindWorkbench(): void {
     dialog.showModal();
   }
 
+  function showProject(id: string): void {
+    const project = projects.find(item => item.id === id);
+    if (!project) return;
+    detailId = id;
+    detail.setAttribute('heading', project.title);
+    const content = find<HTMLElement>('#project-detail-content');
+    const description = document.createElement('p');
+    description.textContent = project.description || '尚未添加说明。';
+    const fields = document.createElement('dl');
+    for (const [label, value] of [['负责人', project.owner], ['状态', stages[project.stage].label], ['关键帧数量', String(project.frames)], ['数据范围', '仅当前页面；刷新恢复示例']]) {
+      const term = document.createElement('dt');
+      const definition = document.createElement('dd');
+      term.textContent = label;
+      definition.textContent = value;
+      fields.append(term, definition);
+    }
+    content.replaceChildren(description, fields);
+    detail.showModal();
+  }
+
+  function handleProjectAction(event: Event): void {
+    const button = event.composedPath().find((node): node is HTMLButtonElement => node instanceof HTMLButtonElement && (node.hasAttribute('data-project-edit') || node.hasAttribute('data-project-detail')));
+    if (!button) return;
+    if (button.dataset.projectEdit) editProject(button.dataset.projectEdit);
+    else if (button.dataset.projectDetail) showProject(button.dataset.projectDetail);
+  }
+
   find<HTMLElement>('#new-project').addEventListener('click', () => editProject(null));
-  list.addEventListener('click', event => {
-    const button = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('[data-project-edit]') : null;
-    if (button) editProject(button.dataset.projectEdit || null);
-  });
+  list.addEventListener('click', handleProjectAction);
+  table.addEventListener('click', handleProjectAction);
   find<HTMLElement>('#cancel-project').addEventListener('click', () => dialog.close());
+  find<HTMLElement>('#edit-detail-project').addEventListener('click', () => {
+    const id = detailId;
+    detail.close('edit');
+    if (id) editProject(id);
+  });
   form.addEventListener('submit', event => {
     event.preventDefault();
     const data = new FormData(form);
     const existing = projects.find(project => project.id === editingId);
-    const stage = String(data.get('stage'));
+    const requestedStage = String(data.get('stage'));
+    const stage = stages[requestedStage] ? requestedStage : 'draft';
     const project: Project = {
       id: existing?.id || `local-${nextId++}`,
-      title: String(data.get('title')),
+      title: String(data.get('title')).trim(),
       description: String(data.get('description')),
       stage,
       frames: Number(data.get('frames')),
@@ -108,24 +181,42 @@ export function bindWorkbench(): void {
     if (existing) projects[projects.indexOf(existing)] = project;
     else projects.unshift(project);
     filter.value = 'all';
+    query.value = '';
+    pagination.page = 1;
+    previewingSkeleton = false;
     renderProjects();
-    focusAfterClose = list.querySelector<HTMLButtonElement>(`[data-project-edit="${project.id}"]`) || undefined;
+    focusAfterClose = view === 'cards'
+      ? list.querySelector<HTMLButtonElement>(`[data-project-edit="${project.id}"]`) || undefined
+      : table.shadowRoot?.querySelector<HTMLButtonElement>(`[data-project-edit="${project.id}"]`) || undefined;
     dialog.close('saved');
     notice.textContent = `已${existing ? '更新' : '添加'}「${project.title}」。仅修改当前页面，刷新后恢复样例，不发送或保存到服务器。`;
+    toast.show(`已${existing ? '更新' : '添加'}本页项目「${project.title}」。`, { variant: 'success', duration: 3500 });
   });
   dialog.addEventListener('close', () => {
     focusAfterClose?.focus();
     focusAfterClose = undefined;
   });
-  filter.addEventListener('change', renderProjects);
+  const queryChanged = (): void => { pagination.page = 1; renderProjects(); };
+  filter.addEventListener('change', queryChanged);
+  query.addEventListener('input', queryChanged);
+  pagination.addEventListener('change', renderProjects);
+  viewButtons.forEach(button => button.addEventListener('click', () => {
+    view = button.dataset.projectView === 'table' ? 'table' : 'cards';
+    renderProjects();
+  }));
+  find<HTMLElement>('#clear-project-query').addEventListener('click', () => {
+    filter.value = 'all';
+    query.value = '';
+    queryChanged();
+    query.focus();
+  });
   find<HTMLButtonElement>('#preview-skeleton').addEventListener('click', event => {
     const button = event.currentTarget as HTMLButtonElement;
-    const showing = button.getAttribute('aria-pressed') !== 'true';
-    button.setAttribute('aria-pressed', String(showing));
-    button.textContent = showing ? '返回内容预览' : '查看骨架状态';
-    list.hidden = showing;
-    find<HTMLElement>('#project-skeleton').hidden = !showing;
-    notice.textContent = showing ? '正在查看骨架样式，不代表正在请求数据。' : '已返回项目内容预览。';
+    previewingSkeleton = !previewingSkeleton;
+    button.setAttribute('aria-pressed', String(previewingSkeleton));
+    button.textContent = previewingSkeleton ? '返回内容预览' : '查看骨架状态';
+    renderProjects();
+    notice.textContent = previewingSkeleton ? '正在查看骨架样式，不代表正在请求数据。' : '已返回项目内容预览。';
   });
   renderProjects();
 }

@@ -1,5 +1,5 @@
 import { KomaElement, define } from '../core/element.js';
-import { feedback } from '../core/motion.js';
+import { animateMotion, cancelMotion, richMotion } from '../core/motion.js';
 
 let accordionSequence = 0;
 
@@ -15,7 +15,7 @@ interface AccordionItem {
 }
 
 export class KomaAccordion extends KomaElement {
-  static observedAttributes = ['multiple', 'label', 'aria-label', 'disabled', 'size'];
+  static observedAttributes = ['multiple', 'label', 'aria-label', 'disabled', 'size', 'motion'];
   private readonly idPrefix = `koma-accordion-${++accordionSequence}`;
   private sequence = 0;
   private items: AccordionItem[] = [];
@@ -34,9 +34,16 @@ export class KomaAccordion extends KomaElement {
     button:focus-visible { position: relative; outline-offset: -4px; }
     button:disabled { color: var(--_muted); opacity: .55; }
     .label { flex: 1; overflow-wrap: anywhere; }
-    .indicator { display: grid; place-items: center; flex: none; width: 24px; height: 24px; border: 1px solid var(--_line); border-radius: 6px; font-size: 18px; line-height: 1; }
-    button[aria-expanded="true"] .indicator { border-color: var(--_accent); background: var(--_accent); color: var(--_on-accent); }
-    .region { padding: 0 16px 16px; overflow-wrap: anywhere; }
+    .fold { position: relative; flex: none; width: 11px; height: 15px; border: 1px solid var(--_line); border-radius: 1px; background: linear-gradient(135deg, transparent 70%, color-mix(in srgb, var(--_ink) 13%, var(--_paper)) 71%); transform: perspective(50px) rotateY(-28deg); transform-origin: left center; pointer-events: none; }
+    .fold::after { content: ''; position: absolute; inset: 3px 2px auto; border-top: 1px solid var(--_line); }
+    button[aria-expanded="true"] .fold { transform: perspective(50px) rotateY(0deg); border-color: var(--_ink); }
+    .indicator { position: relative; flex: none; width: 22px; height: 22px; border: 1px solid var(--_line); border-radius: 3px 6px 3px 4px; pointer-events: none; }
+    .bar { position: absolute; left: 5px; right: 5px; top: 10px; height: 1.5px; background: currentColor; }
+    .vertical { transform: rotate(90deg); }
+    button[aria-expanded="true"] .vertical { transform: rotate(0deg); }
+    button[aria-expanded="true"] .indicator { border-color: var(--_ink); background: var(--_accent); color: var(--_on-accent); }
+    .region { padding: 0 16px 16px 40px; overflow-wrap: anywhere; }
+    .region[hidden] { display: none; }
     ::slotted(section) { display: block; margin: 0; }
   `;
 
@@ -46,6 +53,7 @@ export class KomaAccordion extends KomaElement {
 
   protected override bind(): void {
     const container = this.query('.accordion');
+    this.listen(document, 'koma:motionchange', () => cancelMotion(this.root));
     this.listen(container, 'click', event => {
       const target = event.target;
       if (!(target instanceof Element)) return;
@@ -58,8 +66,7 @@ export class KomaAccordion extends KomaElement {
         this.expanded.add(item.panel);
       }
       this.requestedValues = undefined;
-      this.applyExpanded();
-      feedback(this, 'sweep', item.button);
+      this.applyExpanded(true);
       this.emit('change', { values: this.value });
     });
     this.listen(container, 'keydown', event => {
@@ -108,6 +115,7 @@ export class KomaAccordion extends KomaElement {
   }
 
   private reconcile(): void {
+    cancelMotion(this.root);
     const container = this.query('.accordion');
     const panels = Array.from(this.children).filter((child): child is HTMLElement => child instanceof HTMLElement && child.localName === 'section');
     const previous = new Map(this.items.map(item => [item.panel, item]));
@@ -131,7 +139,15 @@ export class KomaAccordion extends KomaElement {
         const indicator = document.createElement('span');
         indicator.className = 'indicator';
         indicator.setAttribute('aria-hidden', 'true');
-        button.append(label, indicator);
+        const horizontal = document.createElement('span');
+        horizontal.className = 'bar';
+        const vertical = document.createElement('span');
+        vertical.className = 'bar vertical';
+        indicator.append(horizontal, vertical);
+        const fold = document.createElement('span');
+        fold.className = 'fold';
+        fold.setAttribute('aria-hidden', 'true');
+        button.append(fold, label, indicator);
         heading.append(button);
         const region = document.createElement('div');
         region.id = `${id}-region`;
@@ -194,7 +210,8 @@ export class KomaAccordion extends KomaElement {
     if (focused instanceof HTMLElement && focused.isConnected && this.root.activeElement !== focused) focused.focus();
   }
 
-  private applyExpanded(): void {
+  private applyExpanded(user = false): void {
+    cancelMotion(this.root);
     let retained = false;
     for (const item of this.items) {
       if (!this.multiple && this.expanded.has(item.panel)) {
@@ -202,9 +219,26 @@ export class KomaAccordion extends KomaElement {
         else retained = true;
       }
       const expanded = this.expanded.has(item.panel);
+      const changed = item.button.getAttribute('aria-expanded') !== String(expanded);
+      if (!expanded && item.panel.contains(document.activeElement)) item.button.focus();
       item.button.setAttribute('aria-expanded', String(expanded));
-      item.button.querySelector('.indicator')!.textContent = expanded ? '−' : '+';
+      item.region.inert = !expanded;
       item.region.hidden = !expanded;
+      if (!user || !changed) continue;
+      const full = richMotion(this);
+      const vertical = item.button.querySelector<HTMLElement>('.vertical')!;
+      animateMotion(this, vertical, [
+        { transform: `rotate(${expanded ? 90 : 0}deg)` },
+        { transform: `rotate(${expanded ? 0 : 90}deg)` },
+      ], { duration: full ? 220 : 120, easing: 'cubic-bezier(.2,.7,.2,1)' });
+      if (full) animateMotion(this, item.button.querySelector<HTMLElement>('.fold')!, [
+        { transform: `perspective(50px) rotateY(${expanded ? -55 : 0}deg)` },
+        { transform: `perspective(50px) rotateY(${expanded ? 0 : -28}deg)` },
+      ], { duration: 240, easing: 'ease-out' });
+      if (expanded) animateMotion(this, item.region, [
+        { opacity: full ? .65 : .9, transform: `translateY(${full ? -5 : -1}px)`, clipPath: full ? 'inset(0 0 12% 0)' : 'inset(0)' },
+        { opacity: 1, transform: 'translateY(0)', clipPath: 'inset(0)' },
+      ], { duration: full ? 230 : 120, easing: 'cubic-bezier(.2,.7,.2,1)' });
     }
   }
 
@@ -220,6 +254,7 @@ export class KomaAccordion extends KomaElement {
   }
 
   override disconnectedCallback(): void {
+    cancelMotion(this.root);
     this.observer?.disconnect();
     this.observer = undefined;
     super.disconnectedCallback();
