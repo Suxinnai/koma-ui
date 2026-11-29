@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KOMA form and keyboard fixtures</title>
+  <script type="module" src="/dist/index.js"></script>
+  <style>
+    body { margin: 32px; max-width: 900px; font: 16px system-ui; }
+    form, fieldset, .row { display: flex; flex-wrap: wrap; align-items: center; gap: 24px; }
+    fieldset { padding: 20px; }
+    .row { margin: 32px 0; }
+    output { display: block; }
+  </style>
+</head>
+<body>
+  <form id="settings">
+    <koma-input id="email" name="email" label="邮箱" type="email" required value="hello@koma.dev"></koma-input>
+    <koma-switch id="notifications" name="notifications" label="通知" checked></koma-switch>
+    <koma-checkbox id="terms" name="terms" required checked>同意条款</koma-checkbox>
+    <koma-slider id="volume" name="volume" label="音量" min="10" max="90" step="5" value="35"></koma-slider>
+    <koma-radio id="plan" name="plan" label="方案"><option value="solo" selected>个人</option><option value="team">团队</option><option value="locked" disabled>不可用</option></koma-radio>
+    <koma-rating id="rating" name="rating" label="评分" value="3"></koma-rating>
+    <koma-button id="submit" type="submit">提交</koma-button>
+    <koma-button id="reset" type="reset" variant="secondary">重置</koma-button>
+  </form>
+  <div class="row">
+    <koma-radio id="isolated" label="独立选择"><option value="solo" selected>独立个人</option><option value="team">独立团队</option></koma-radio>
+    <koma-tabs id="tabs" label="示例视图"><section value="one" label="预览">预览面板内容</section><section value="two" label="代码">代码面板内容</section><section value="three" label="说明">说明面板内容</section></koma-tabs>
+  </div>
+  <div class="row">
+    <koma-progress id="progress" label="文件进度" value="30"></koma-progress>
+    <koma-button id="show-toast" variant="secondary">显示提示</koma-button>
+    <koma-toast id="toast"></koma-toast>
+    <koma-tooltip id="tooltip" text="键盘也能阅读这段提示" label="帮助"></koma-tooltip>
+    <koma-tooltip id="slotted-tooltip" text="按下斜杠可以搜索组件"><button type="button">快捷键说明</button></koma-tooltip>
+  </div>
+  <form id="disabled-form"><fieldset disabled>
+    <legend>暂不可用</legend>
+    <koma-input id="disabled-input" name="secret" label="禁用邮箱" required></koma-input>
+    <koma-switch id="disabled-switch" name="disabled-switch" label="禁用开关" checked></koma-switch>
+  </fieldset></form>
+  <output id="submission" aria-live="polite"></output>
+  <script type="module">
+    const form = document.querySelector('#settings');
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      document.querySelector('#submission').textContent = JSON.stringify(Object.fromEntries(new FormData(form)));
+    });
+    document.querySelector('#show-toast').addEventListener('click', () => document.querySelector('#toast').show('偏好已保存', {duration: 0}));
+    window.fixtureEvents = [];
+    for (const type of ['input', 'change', 'complete']) document.addEventListener(type, event => {
+      const target = event.target;
+      if (target instanceof HTMLElement && target.localName.startsWith('koma-')) window.fixtureEvents.push({id: target.id, type});
+    });
+  </script>
+</body>
+</html>

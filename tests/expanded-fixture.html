@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KOMA extended consumer fixtures</title>
+  <script type="module" src="/dist/index.js"></script>
+  <style>
+    body { margin: 24px; max-width: 860px; font: 14px system-ui; }
+    form, .row, fieldset { display: flex; flex-wrap: wrap; gap: 24px; align-items: center; }
+    .row { margin-block: 30px; }
+    koma-dialog { --koma-radius: 12px; }
+  </style>
+</head>
+<body>
+  <form id="extended-form">
+    <koma-select id="select" name="category" label="类型" placeholder="请选择类型" value="animation" required helper="选择实际项目类型。"><option value="animation">动画</option><option value="interface">交互</option><option value="locked" disabled>已锁定</option></koma-select>
+    <koma-textarea id="textarea" name="notes" label="说明" value="初始说明" rows="3" maxlength="30" counter required helper="最多 30 个字符。"></koma-textarea>
+    <koma-number-input id="number" name="frames" label="帧数" value="12" min="1" max="24" step="1" required></koma-number-input>
+    <koma-button id="extended-submit" type="submit">提交扩展表单</koma-button>
+    <koma-button id="extended-reset" type="reset" variant="secondary">重置扩展表单</koma-button>
+  </form>
+  <output id="extended-output"></output>
+  <div class="row">
+    <koma-button id="open-modal">打开模态</koma-button>
+    <koma-dialog id="modal" heading="编辑项目" description="保留所有内容并管理焦点。"><koma-input id="dialog-title" label="项目名称" value="未命名项目"></koma-input><button id="dialog-save" type="button">应用本地修改</button><button id="dialog-cancel" slot="footer" type="button">取消编辑</button></koma-dialog>
+    <koma-popover id="popover" label="更多操作"><button slot="trigger" id="popover-trigger" type="button">更多操作</button><button id="popover-action" type="button">使用这个操作</button></koma-popover>
+    <button id="outside" type="button">浮层外的操作</button>
+  </div>
+  <div class="row">
+    <koma-accordion id="accordion" label="帮助"><section value="first" label="第一项" open><input aria-label="保留的输入" value="保持原值"></section><section value="second" label="第二项">第二项的说明</section><section value="locked" label="锁定项" disabled>不应被用户展开</section></koma-accordion>
+    <koma-pagination id="pagination" total="240" page-size="10" page="1"></koma-pagination>
+  </div>
+  <div class="row">
+    <koma-breadcrumb id="crumbs" label="项目路径"><a href="#home" id="home-link">主页</a><a href="#projects">项目</a><span aria-current="page">当前项目</span></koma-breadcrumb>
+    <koma-avatar id="avatar" name="Alex Kim"></koma-avatar>
+    <koma-badge variant="warning" dot>待审阅</koma-badge>
+    <koma-alert id="alert" heading="需要确认" variant="warning" dismissible>请检查联系方式。</koma-alert>
+    <koma-card id="card"><strong slot="header">项目标题</strong><p>内容不能因为增删页脚丢失。</p></koma-card>
+    <koma-skeleton id="skeleton" label="正在读取项目" lines="3" animated></koma-skeleton>
+    <koma-button id="busy" loading>忙碌操作</koma-button>
+    <koma-button id="done">完成反馈</koma-button>
+  </div>
+  <form id="extended-disabled"><fieldset disabled><koma-select name="select" label="禁用类型" required><option value="a">选项</option></koma-select><koma-textarea name="text" label="禁用说明" required></koma-textarea><koma-number-input name="number" label="禁用数值" required></koma-number-input></fieldset></form>
+  <script type="module">
+    const form = document.querySelector('#extended-form');
+    window.extendedEvents = [];
+    for (const type of ['input', 'change', 'close', 'toggle', 'dismiss']) document.addEventListener(type, event => {
+      if (event.target.localName.startsWith('koma-')) window.extendedEvents.push({ id: event.target.id, type, detail: event.detail });
+    });
+    form.addEventListener('submit', event => { event.preventDefault(); document.querySelector('#extended-output').textContent = JSON.stringify(Object.fromEntries(new FormData(form))); });
+    document.querySelector('#open-modal').addEventListener('click', () => document.querySelector('#modal').showModal());
+    document.querySelector('#dialog-cancel').addEventListener('click', () => document.querySelector('#modal').close());
+    document.querySelector('#dialog-save').addEventListener('click', () => document.querySelector('#modal').close('saved'));
+    document.querySelector('#done').addEventListener('click', event => event.currentTarget.done(0));
+    document.querySelector('#home-link').addEventListener('click', () => document.body.dataset.homeClicked = 'yes');
+  </script>
+</body>
+</html>
