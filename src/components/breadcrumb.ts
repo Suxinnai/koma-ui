@@ -61,7 +61,7 @@ export class KomaBreadcrumb extends KomaElement {
   }
   protected override sync(): void {
     cancelMotion(this.root);
-    this.label(this.query('nav'), '当前位置');
+    this.applyAriaLabel(this.query('nav'), '当前位置');
     const children = Array.from(this.children).filter((element): element is HTMLElement => element instanceof HTMLElement && element.tagName !== 'SCRIPT');
     const list = this.query('ol');
     for (const [child, crumb] of this.crumbs) {

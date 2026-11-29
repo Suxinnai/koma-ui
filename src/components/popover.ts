@@ -76,7 +76,7 @@ export class KomaPopover extends KomaElement {
 
   protected override sync(): void {
     const surface = this.query('.surface');
-    this.label(surface, '更多操作');
+    this.applyAriaLabel(surface, '更多操作');
     this.updateTrigger();
     if (this.reflecting || !this.isConnected) return;
     const desired = this.hasAttribute('open');

@@ -169,7 +169,7 @@ export class KomaSlider extends KomaFormElement {
     input.value = String(this.value);
     this.currentValue = input.valueAsNumber;
     input.disabled = this.disabled;
-    this.label(input, '数值');
+    this.applyAriaLabel(input, '数值');
     const formatted = `${input.value}${this.getAttribute('unit') || ''}`;
     input.setAttribute('aria-valuetext', formatted);
     this.query('label').textContent = this.getAttribute('label') || this.getAttribute('aria-label') || '数值';

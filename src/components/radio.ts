@@ -162,7 +162,7 @@ export class KomaRadio extends KomaFormElement {
     cancelMotion(this.root);
     this.toggleAttribute('data-koma-still', !motionEnabled(this));
     const group = this.query('.group');
-    this.label(group, '选项');
+    this.applyAriaLabel(group, '选项');
     group.setAttribute('aria-required', String(this.required));
     group.setAttribute('aria-disabled', String(this.disabled));
     this.query('.caption').textContent = this.getAttribute('label') || this.getAttribute('aria-label') || '选项';

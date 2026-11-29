@@ -121,7 +121,7 @@ export class KomaUpload extends KomaFormElement {
     control.multiple = this.multiple;
     control.accept = this.accept;
     control.name = this.name;
-    this.label(control, '选择文件');
+    this.applyAriaLabel(control, '选择文件');
     this.query('.caption').textContent = this.getAttribute('label') || this.getAttribute('aria-label') || '选择文件';
     this.query('.selection-status').textContent = this.selectedFiles.length ? `已选择 ${this.selectedFiles.length} 个文件 · 仅保留在本地` : '尚未选择文件';
     const helper = this.getAttribute('helper') || '';

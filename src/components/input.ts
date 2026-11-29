@@ -116,7 +116,7 @@ export class KomaInput extends KomaFormElement {
     input.readOnly = this.hasAttribute('readonly');
     if (input.value !== this.value) input.value = this.value;
     this.currentValue = input.value;
-    this.label(input, '文本输入');
+    this.applyAriaLabel(input, '文本输入');
     this.query('.caption').textContent = this.getAttribute('label') || this.getAttribute('aria-label') || '文本输入';
     const error = this.getAttribute('error');
     input.setCustomValidity(error === null ? '' : error || '请检查此字段。');

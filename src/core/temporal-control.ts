@@ -286,7 +286,7 @@ export abstract class KomaTemporalControl extends KomaFormElement {
     // An empty value can be an unfinished native segment. Do not erase badInput.
     if (control.value !== value) control.value = value;
     this.currentValue = control.value;
-    this.label(control, this.fallbackLabel);
+    this.applyAriaLabel(control, this.fallbackLabel);
     this.query('.caption').textContent = this.getAttribute('label') || this.getAttribute('aria-label') || this.fallbackLabel;
     const helper = this.getAttribute('helper') || '';
     const error = this.hasAttribute('error') ? this.getAttribute('error') || '请检查此字段。' : '';

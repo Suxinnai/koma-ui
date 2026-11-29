@@ -107,7 +107,7 @@ export class KomaList extends KomaElement {
     const focused = document.activeElement;
     const retainedFocus = focused instanceof HTMLElement && focused !== this && this.contains(focused) ? focused : null;
     const list = this.query('.list');
-    this.label(list, 'List');
+    this.applyAriaLabel(list, 'List');
     list.setAttribute('aria-busy', String(this.loading));
     for (const [element, item] of this.entries) {
       if (element.parentNode === this && element.getAttribute('slot') === item.slot.name) continue;

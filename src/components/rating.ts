@@ -165,7 +165,7 @@ export class KomaRating extends KomaFormElement {
     this.rebuild();
     this.currentValue = this.value;
     const group = this.query('.group');
-    this.label(group, '评分');
+    this.applyAriaLabel(group, '评分');
     group.setAttribute('aria-required', String(this.required));
     group.setAttribute('aria-disabled', String(this.disabled));
     this.query('.caption').textContent = this.getAttribute('label') || this.getAttribute('aria-label') || '评分';

@@ -144,7 +144,7 @@ export class KomaTabs extends KomaElement {
       if (available >= 0) this.selectedIndex = available;
     }
     this.applySelection();
-    this.label(tablist, 'Tabs');
+    this.applyAriaLabel(tablist, 'Tabs');
     if (focused instanceof HTMLElement && focused.isConnected && this.root.activeElement !== focused) focused.focus();
   }
 

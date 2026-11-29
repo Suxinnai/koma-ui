@@ -123,7 +123,7 @@ export class KomaNumberInput extends KomaFormElement {
     if (control.value !== value) control.value = value;
     this.currentValue = control.value;
     const label = this.getAttribute('label') || this.getAttribute('aria-label') || '数值';
-    this.label(control, '数值');
+    this.applyAriaLabel(control, '数值');
     this.query('.caption').textContent = label;
 
     const decrement = this.query<HTMLButtonElement>('.decrement');

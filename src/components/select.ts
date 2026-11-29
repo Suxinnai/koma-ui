@@ -160,7 +160,7 @@ export class KomaSelect extends KomaFormElement {
     control.disabled = this.disabled;
     control.required = this.required;
     control.name = this.name;
-    this.label(control, '选择选项');
+    this.applyAriaLabel(control, '选择选项');
     this.query('.caption').textContent = this.getAttribute('label') || this.getAttribute('aria-label') || '选择选项';
 
     const helper = this.getAttribute('helper') || '';

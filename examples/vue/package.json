@@ -1,0 +1,17 @@
+{
+  "name": "@koma-ui/example-vue",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vue-tsc -p tsconfig.json --noEmit && vite build"
+  },
+  "dependencies": {
+    "@koma-ui/core": "file:../..",
+    "vue": "^3.5.13"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5.2.4",
+    "vue-tsc": "^2.2.12"
+  }
+}

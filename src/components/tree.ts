@@ -126,7 +126,7 @@ export class KomaTree extends KomaElement {
     cancelMotion(this.root);
     this.toggleAttribute('data-koma-still', !motionEnabled(this));
     const tree = this.query('.tree');
-    this.label(tree, 'Tree');
+    this.applyAriaLabel(tree, 'Tree');
     const active = this.root.activeElement instanceof HTMLElement ? this.root.activeElement : null;
     const activeValue = active?.dataset.value;
     const retained = new Set<string>();

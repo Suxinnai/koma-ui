@@ -106,7 +106,7 @@ export class KomaAccordion extends KomaElement {
   }
 
   protected override sync(): void {
-    this.label(this.query('.accordion'), '折叠面板');
+    this.applyAriaLabel(this.query('.accordion'), '折叠面板');
     this.reconcile();
   }
 

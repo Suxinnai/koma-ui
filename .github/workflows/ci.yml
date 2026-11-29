@@ -21,6 +21,7 @@ jobs:
       - run: npx playwright install chrome
       - run: npm run check
       - run: npm run build
+      - run: npm run test:frameworks
       - run: npm test -- --workers=2
       - run: npm pack --dry-run
       - uses: actions/upload-artifact@v4

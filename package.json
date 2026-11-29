@@ -3,6 +3,18 @@
   "version": "0.3.0",
   "description": "Expressive, framework-independent controls. Quiet at rest, alive in your hands.",
   "type": "module",
+  "workspaces": [
+    "examples/react",
+    "examples/vue"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Suxinnai/koma-ui.git"
+  },
   "files": [
     "dist",
     "README.md",
@@ -18,13 +30,26 @@
       "types": "./dist/components/*.d.ts",
       "import": "./dist/components/*.js"
     },
-    "./tokens.css": "./dist/tokens.css"
+    "./tokens.css": "./dist/tokens.css",
+    "./react": {
+      "types": "./dist/react.d.ts",
+      "import": "./dist/react.js"
+    },
+    "./vue": {
+      "types": "./dist/vue.d.ts",
+      "import": "./dist/vue.js"
+    }
   },
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "check": "tsc --noEmit",
+    "check:frameworks": "tsc -p examples/react/tsconfig.json && vue-tsc -p examples/vue/tsconfig.json --noEmit",
+    "test:frameworks": "npm run build:library && npm run check:frameworks && playwright test --config examples/playwright.config.ts",
+    "prepack": "npm run build:library",
+    "prepublishOnly": "npm run check && npm run test:frameworks",
     "build:library": "tsc -p tsconfig.build.json && node scripts/copy-assets.mjs",
     "build": "npm run build:library && vite build",
+    "build:mygo-frontend": "vite build --outDir examples/mygo/dist --base ./",
     "preview": "vite preview --host 127.0.0.1",
     "test": "npm run build:library && playwright test",
     "test:interaction": "npm run test -- --grep-invert \"@a11y|@visual\"",
@@ -34,6 +59,7 @@
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.56.1",
+    "@types/react": "^19.0.0",
     "esbuild": "0.25.12",
     "typescript": "^5.8.3",
     "vite": "^6.3.5"

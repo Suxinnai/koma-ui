@@ -41,7 +41,7 @@ export class KomaProgress extends KomaElement {
     const name = this.getAttribute('label') || this.getAttribute('aria-label') || 'Progress';
     label.textContent = this.getAttribute('label') || '';
     label.hidden = !label.textContent;
-    this.label(track, name);
+    this.applyAriaLabel(track, name);
     track.setAttribute('aria-valuenow', String(this.currentValue));
     fill.style.width = `${this.currentValue}%`;
     valueText.textContent = `${this.currentValue}%`;

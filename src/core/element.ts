@@ -58,7 +58,7 @@ export abstract class KomaElement extends HTMLElement {
     this.dispatchEvent(new CustomEvent(type, { bubbles: true, composed: true, detail }));
   }
 
-  protected label(control: HTMLElement, fallback: string): void {
+  protected applyAriaLabel(control: HTMLElement, fallback: string): void {
     control.setAttribute('aria-label', this.getAttribute('aria-label') || this.getAttribute('label') || fallback);
   }
 

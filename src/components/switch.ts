@@ -102,7 +102,7 @@ export class KomaSwitch extends KomaFormElement {
     input.disabled = this.disabled;
     input.required = this.required;
     this.query('.track').toggleAttribute('data-checked', this.checked);
-    this.label(input, '开关');
+    this.applyAriaLabel(input, '开关');
     this.query('.text').textContent = this.getAttribute('label') || this.getAttribute('aria-label') || '开关';
     this.formValue(this.checked ? this.value : null, this.checked ? 'checked' : 'unchecked');
     this.validate(input.validity, input.validationMessage, input);

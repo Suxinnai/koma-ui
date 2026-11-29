@@ -109,7 +109,7 @@ export class KomaTextarea extends KomaFormElement {
     // Avoid assigning the live value during native edits: selection and IME stay native.
     if (control.value !== value) control.value = value;
     this.currentValue = control.value;
-    this.label(control, '多行文本');
+    this.applyAriaLabel(control, '多行文本');
     this.query('.caption').textContent = this.getAttribute('label') || this.getAttribute('aria-label') || '多行文本';
 
     const helper = this.getAttribute('helper') || '';
