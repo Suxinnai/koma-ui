@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="description" content="KOMA 组件的独立导航示例：项目工作台、项目目录、项目说明与使用指南。" />
+    <title>导航示例 — KOMA</title>
+    <link rel="stylesheet" href="/src/tokens.css" />
+    <link rel="stylesheet" href="/gallery/style.css" />
+    <link rel="stylesheet" href="/gallery/examples.css" />
+    <script type="module" src="/gallery/examples.ts"></script>
+  </head>
+  <body class="example-page">
+    <a class="skip-link" href="#example-main">跳到主要内容</a>
+    <div class="example-shell">
+      <header class="example-topbar">
+        <a class="wordmark" href="./#components" aria-label="KOMA 组件总览">KOMA<span class="brand-mark" aria-hidden="true">✳</span></a>
+        <a id="example-return" class="text-link" href="./#components">返回组件总览 ↗</a>
+      </header>
+      <nav id="example-page-nav" class="example-nav" aria-label="示例页面">
+        <a data-view="workspace" href="./examples.html?view=workspace">工作台</a>
+        <a data-view="projects" href="./examples.html?view=projects">项目</a>
+        <a data-view="icon-notes" href="./examples.html?view=icon-notes">图标说明</a>
+        <a data-view="link-notes" href="./examples.html?view=link-notes">链接说明</a>
+      </nav>
+      <koma-breadcrumb id="example-breadcrumb" label="示例页面位置"></koma-breadcrumb>
+      <main id="example-main" aria-labelledby="example-title">
+        <h1 id="example-title">导航示例</h1>
+        <noscript><p>请启用 JavaScript 以阅读这些 Web Components 示例页面。</p></noscript>
+      </main>
+      <p class="example-notice">独立的只读导航示例，不读取或修改组件总览中组合工作台的临时数据。</p>
+    </div>
+  </body>
+</html>

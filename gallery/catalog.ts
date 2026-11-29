@@ -5,8 +5,9 @@ import { menuExamples } from './menu-catalog.js';
 import { dataExamples } from './data-catalog.js';
 import { stateExamples } from './state-catalog.js';
 import { overlayExamples } from './overlay-catalog.js';
+import { exampleHref } from './example-pages.js';
 
-export type Category = 'all' | 'action' | 'foundation' | 'input' | 'file' | 'form' | 'overlay' | 'feedback' | 'navigation' | 'display' | 'data';
+export type Category = 'all' | 'foundation' | 'layout' | 'navigation' | 'input' | 'display' | 'feedback' | 'overlay';
 export interface ComponentState { name: string; html: string; note: string }
 export interface Example {
   id: string;
@@ -23,7 +24,13 @@ export interface Example {
 }
 
 export const categoryLabels: Record<Exclude<Category, 'all'>, string> = {
-  action: '操作', foundation: '基础与布局', input: '输入与选择', file: '日期与文件', form: '表单组织', overlay: '浮层', feedback: '反馈', navigation: '导航', display: '展示', data: '结构化数据',
+  foundation: '通用基础',
+  layout: '布局容器',
+  navigation: '导航',
+  input: '数据输入',
+  display: '数据展示',
+  feedback: '状态反馈',
+  overlay: '浮层交互',
 };
 
 const plans = '<option value="solo" selected>独自专注</option><option value="team">一起创作</option>';
@@ -33,7 +40,7 @@ const accordionPanels = '<section value="native" label="可以放进原生表单
 
 export const examples: Example[] = [
   {
-    id: 'button', name: 'Button', title: '按下蓄力，松开落印', category: 'action',
+    id: 'button', name: 'Button', title: '按下蓄力，松开落印', category: 'foundation',
     description: '压缩、反相和碎墨各有节奏；成功勾线由 done() 独立触发。',
     preview: '<div class="stamp-study"><koma-button id="demo-button" size="lg">确认一下 ↗</koma-button><div class="study-secondary"><koma-button id="demo-secondary" variant="secondary" size="sm">再想想</koma-button><button class="small-text-button" type="button" data-stamp-done>演示成功收尾</button></div></div><koma-button id="demo-disabled" variant="ghost" disabled size="sm">暂不可用</koma-button>',
     initial: '按住按钮再松开 · 成功收尾不与点击混淆', keywords: '按钮 确认 primary secondary ghost danger loading size stamp 印章 蓄力',
@@ -81,13 +88,13 @@ export const examples: Example[] = [
   {
     id: 'slider', name: 'Slider', title: '慢拖轻盈，快甩有风', category: 'input',
     description: '滑块随速度拉伸；松手后尾迹沿轨道收短，气泡自然归位。',
-    preview: '<div class="slider-demo"><koma-slider id="demo-slider" label="灵感浓度" min="0" max="100" step="5" value="60" unit="%"></koma-slider></div>',
-    initial: '慢拖与快甩，有不同手感 · 数值始终即时', keywords: '滑块 范围 数值 range comet 速度 拖尾',
-    code: '<koma-slider name="energy" label="灵感浓度" min="0" max="100" step="5" value="60" unit="%"></koma-slider>\n<!-- input: 拖动中；change: 提交本次调整。读取 .value。 -->',
+    preview: '<div class="slider-demo"><koma-slider id="demo-slider" label="灵感浓度" min="0" max="100" step="1" value="60" unit="%"></koma-slider></div>',
+    initial: '每步 1% · 慢拖与快甩，数值始终即时', keywords: '滑块 范围 数值 range comet 速度 拖尾',
+    code: '<koma-slider name="energy" label="灵感浓度" min="0" max="100" step="1" value="60" unit="%"></koma-slider>\n<!-- 每步 1%；input: 拖动中；change: 提交本次调整。读取 .value。 -->',
     states: [
-      { name: '速度与惯性', html: '<koma-slider label="快拖后松开" min="0" max="100" value="35" unit="%"></koma-slider>', note: '数值即时更新，笔触始终贴着轨道，释放时只收短原有尾迹，不再向外飞出弧光。代码赋值与重置直接就位。' },
+      { name: '速度与惯性', html: '<koma-slider label="快拖后松开" min="0" max="100" step="1" value="35" unit="%"></koma-slider>', note: '按 1% 即时更新数值，笔触始终贴着轨道，释放时只收短原有尾迹，不再向外飞出弧光。代码赋值与重置直接就位。' },
       { name: '范围', html: '<koma-slider label="帧率" min="12" max="60" step="12" value="24" unit=" fps"></koma-slider>', note: '数值按 min / max / step 约束，支持 Home / End。' },
-      { name: '禁用', html: '<koma-slider label="锁定音量" value="40" unit="%" disabled></koma-slider>', note: '禁用态保留数值可读性。' },
+      { name: '禁用', html: '<koma-slider label="锁定音量" step="1" value="40" unit="%" disabled></koma-slider>', note: '禁用态保留数值可读性。' },
     ], api: [['min · max · step', '原生范围规则；step 可为 any'], ['value · .value', '属性为重置默认值；数字属性读写实时值'], ['unit', '显示在数值后的单位，不改变表单值']],
   },
   {
@@ -154,7 +161,7 @@ export const examples: Example[] = [
     ], api: [['show(message, options?)', '显示纯文本，不解析 HTML'], ['duration', '默认 4000ms；0 为常驻'], ['variant', 'info / success / error'], ['hide()', '立即关闭并清理计时器']],
   },
   {
-    id: 'tooltip', name: 'Tooltip', title: '补充说明，恰到好处', category: 'feedback',
+    id: 'tooltip', name: 'Tooltip', title: '补充说明，恰到好处', category: 'overlay',
     description: '带折角的小便签，从触发器旁轻轻展开；键盘和轻触也可阅读。',
     preview: '<koma-tooltip id="demo-tooltip" text="让反馈更清晰，而不是让界面更嘈杂。"><button id="tooltip-trigger" class="tooltip-target" type="button">什么是「刚刚好」？ ↗</button></koma-tooltip>',
     initial: '悬停、聚焦或轻触', keywords: '工具提示 解释 悬浮 tooltip',
@@ -218,7 +225,7 @@ export const examples: Example[] = [
     ], api: [['slot="trigger"', '自定义原生触发器；也可使用内置按钮'], ['默认插槽', '浮层内容，可包含真实交互控件'], ['show() · hide() · toggle()', '代码控制；.open 反映当前状态'], ['toggle', 'detail.open；外部关闭也同步状态']],
   },
   {
-    id: 'accordion', name: 'Accordion', title: '信息按需展开，内容原地保留', category: 'overlay',
+    id: 'accordion', name: 'Accordion', title: '信息按需展开，内容原地保留', category: 'display',
     description: '纸角展开、加号收成横线；收起立即隐藏内容，不等待动画。',
     preview: `<koma-accordion id="demo-accordion" label="使用说明">${accordionPanels}</koma-accordion>`, initial: '点击标题展开 · 支持键盘', keywords: '折叠 手风琴 展开 FAQ accordion',
     code: `<koma-accordion label="使用说明" multiple>\n  ${accordionPanels}\n</koma-accordion>`,
@@ -270,7 +277,7 @@ export const examples: Example[] = [
     ], api: [['variant', 'outlined（默认）/ elevated'], ['slot="header"', '标题区域，为空时不占空间'], ['默认插槽 · slot="footer"', '正文与可选页脚']],
   },
   {
-    id: 'skeleton', name: 'Skeleton', title: '布局先到位，内容稍后抵达', category: 'display',
+    id: 'skeleton', name: 'Skeleton', title: '布局先到位，内容稍后抵达', category: 'feedback',
     description: '淡排线纸纹与自然长短行；扫光需显式开启，不制造假进度。',
     preview: '<div class="skeleton-preview"><koma-skeleton variant="avatar" label="头像占位"></koma-skeleton><koma-skeleton lines="3" label="文字内容占位"></koma-skeleton></div>',
     initial: '仅占位样式，不模拟真实请求', keywords: '骨架屏 占位 加载 skeleton placeholder',
@@ -283,11 +290,11 @@ export const examples: Example[] = [
   {
     id: 'breadcrumb', name: 'Breadcrumb', title: '你在哪里，路径说清楚', category: 'navigation',
     description: '悬停与聚焦轻描链接下划线；真实导航和当前位置保持清楚。',
-    preview: '<koma-breadcrumb label="演示位置"><a href="#top">工作台</a><a href="#playground">项目</a><span aria-current="page">分镜练习</span></koma-breadcrumb>',
-    initial: '链接保留原生导航与焦点行为', keywords: '面包屑 路径 位置 导航 breadcrumb',
-    code: '<koma-breadcrumb label="当前位置">\n  <a href="/">工作台</a>\n  <a href="/projects/">项目</a>\n  <span aria-current="page">分镜练习</span>\n</koma-breadcrumb>',
+    preview: `<koma-breadcrumb label="演示位置"><a href="${exampleHref('workspace', 'breadcrumb')}">工作台</a><a href="${exampleHref('projects', 'breadcrumb')}">项目</a><span aria-current="page">分镜练习</span></koma-breadcrumb>`,
+    initial: '工作台与项目分别打开对应页面，不再跳到首页或表单', keywords: '面包屑 路径 位置 导航 breadcrumb',
+    code: `<koma-breadcrumb label="当前位置">\n  <a href="${exampleHref('workspace', 'breadcrumb')}">工作台</a>\n  <a href="${exampleHref('projects', 'breadcrumb')}">项目</a>\n  <span aria-current="page">分镜练习</span>\n</koma-breadcrumb>`,
     states: [
-      { name: '路径层级', html: '<koma-breadcrumb><a href="#components">组件</a><a href="#playground">组合场景</a><span aria-current="page">当前预览</span></koma-breadcrumb>', note: '使用原生 a / span，组件不会替你拦截或伪造路由。' },
+      { name: '路径层级', html: `<koma-breadcrumb label="项目位置"><a href="${exampleHref('workspace', 'breadcrumb')}">工作台</a><a href="${exampleHref('projects', 'breadcrumb')}">项目</a><span aria-current="page">分镜练习</span></koma-breadcrumb>`, note: '原生链接分别进入工作台与项目目录；项目说明页继续提供同一层级的面包屑，浏览器前进和后退保持有效。' },
     ], api: [['label', '导航区域名称，默认当前位置'], ['直接子元素', '原生链接与当前项；支持动态更新'], ['aria-current="page"', '由调用方标识真正的当前位置']],
   },
   {

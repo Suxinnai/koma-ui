@@ -37,17 +37,17 @@ export class KomaTree extends KomaElement {
     ul { margin: 0; padding: 0; list-style: none; }
     .tree { position: relative; border: 1.5px solid var(--_ink); border-radius: 4px var(--_radius) 6px 5px; background: var(--_paper); padding: 11px 8px 8px; box-shadow: 2px 2px 0 var(--_ink); }
     .tree::before { content: ''; position: absolute; top: 5px; inset-inline: 12px; height: 2px; background: linear-gradient(90deg, var(--_accent) 0 22px, var(--_line) 22px); pointer-events: none; }
-    [role="group"] { position: relative; padding-inline-start: 18px; border-inline-start: 1px solid var(--_line); margin-inline-start: 23px; transform-origin: center top; }
-    [role="group"] > [role="treeitem"] > .row::before { content: ''; position: absolute; inset-inline-start: -18px; top: calc(var(--_height) / 2); width: 14px; border-top: 1px solid var(--_line); pointer-events: none; }
+    [role="group"] { position: relative; padding-inline-start: 14px; border-inline-start: 1px solid var(--_line); margin-inline-start: 17px; transform-origin: center top; }
+    [role="group"] > [role="treeitem"] > .row::before { content: ''; position: absolute; inset-inline-start: -14px; top: 50%; width: 10px; border-top: 1px solid var(--_line); pointer-events: none; }
     .row { position: relative; isolation: isolate; display: flex; align-items: center; min-height: var(--_height); gap: 9px; padding: 6px 11px; border-radius: 3px 8px 4px 5px; cursor: pointer; }
     .label { overflow-wrap: anywhere; min-width: 0; }
-    .marker { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 26px; flex: 0 0 24px; color: var(--_muted); }
-    .marker svg { width: 24px; height: 24px; overflow: visible; pointer-events: none; }
+    .marker { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 36px; flex: 0 0 44px; color: var(--_muted); }
+    .marker svg { width: 24px; height: 24px; margin-inline-start: 12px; overflow: visible; pointer-events: none; }
     .marker path { stroke: currentColor; stroke-width: 1.25; stroke-linejoin: round; stroke-linecap: round; fill: none; }
     .marker .folder-back, .marker .file-sheet { fill: var(--_paper); }
     .marker .folder-front { fill: var(--_paper); transform-origin: 3px 20px; }
     .file-rule { opacity: .5; }
-    .branch-tip { position: absolute; inset-inline-start: -6px; top: 11px; width: 4px; height: 4px; border-inline-end: 1px solid currentColor; border-block-end: 1px solid currentColor; transform: rotate(-45deg); }
+    .branch-tip { position: absolute; inset-inline-start: 3px; top: 14px; width: 7px; height: 7px; border-inline-end: 1.5px solid currentColor; border-block-end: 1.5px solid currentColor; transform: rotate(-45deg); pointer-events: none; }
     .marker[data-branch="false"] .folder-glyph, .marker[data-branch="false"] .branch-tip, .marker[data-branch="true"] .file-glyph { display: none; }
     [aria-expanded="true"] > .row .folder-front { transform: translateX(1px) skewX(-9deg); }
     [aria-expanded="true"] > .row .branch-tip { transform: rotate(45deg); }
@@ -118,8 +118,7 @@ export class KomaTree extends KomaElement {
       const item = entry === undefined ? undefined : this.entries.get(entry);
       if (!item || item.node.disabled) return;
       this.focusItem(item);
-      if (target?.closest('.marker') && item.node.children?.length) this.toggleExpanded(item);
-      else this.selectItem(item);
+      this.activateItem(item, !target?.closest('.marker') || !item.node.children?.length, Boolean(item.node.children?.length));
     });
     this.listen(tree, 'keydown', event => this.keydown(event as KeyboardEvent));
   }
@@ -221,41 +220,49 @@ export class KomaTree extends KomaElement {
     // focusin commits the roving stop before painting its decorative ink movement.
     item.element.focus({ preventScroll: true });
   }
-  private selectItem(item: TreeItem): void {
-    if (item.node.disabled || this.selectedValue === item.node.value) return;
-    this.valueDirty = true;
-    this.selectedValue = item.node.value;
+  private activateItem(item: TreeItem, select: boolean, toggle: boolean): void {
+    if (item.node.disabled) return;
+    const selectionChanged = select && this.selectedValue !== item.node.value;
+    const expansionChanged = toggle && Boolean(item.node.children?.length);
+    if (!selectionChanged && !expansionChanged) return;
+    if (selectionChanged) {
+      this.valueDirty = true;
+      this.selectedValue = item.node.value;
+    }
+    if (expansionChanged) {
+      if (this.expandedValues.has(item.node.value)) this.expandedValues.delete(item.node.value);
+      else this.expandedValues.add(item.node.value);
+    }
+    // Commit both parts of row activation before motion or consumer callbacks.
     this.sync();
+    const value = this.selectedValue;
+    const expanded = this.expandedValues.has(item.node.value);
+    const values = expansionChanged ? this.expanded : undefined;
     const full = richMotion(this);
     const rtl = getComputedStyle(this).direction === 'rtl';
-    animateMotion(this, item.patch, [
+    if (selectionChanged) animateMotion(this, item.patch, [
       { opacity: full ? .45 : .75, clipPath: full ? `inset(0 ${rtl ? 0 : 100}% 0 ${rtl ? 100 : 0}%)` : 'inset(0)' },
       { opacity: 1, clipPath: 'inset(0)' },
     ], { duration: full ? 210 : 110, easing: 'cubic-bezier(.2,.7,.2,1)' });
-    this.emit('change', { value: this.selectedValue });
-  }
-  private toggleExpanded(item: TreeItem): void {
-    if (item.node.disabled || !item.node.children?.length) return;
-    if (this.expandedValues.has(item.node.value)) this.expandedValues.delete(item.node.value);
-    else this.expandedValues.add(item.node.value);
-    this.sync();
-    const expanded = this.expandedValues.has(item.node.value);
-    const full = richMotion(this);
-    const tip = item.marker.querySelector<HTMLElement>('.branch-tip')!;
-    const closedAngle = getComputedStyle(this).direction === 'rtl' ? 135 : -45;
-    animateMotion(this, tip, [
-      { transform: `rotate(${expanded ? closedAngle : 45}deg)` },
-      { transform: `rotate(${expanded ? 45 : closedAngle}deg)` },
-    ], { duration: full ? 180 : 100, easing: 'ease-out' });
-    if (full) animateMotion(this, item.marker.querySelector<SVGPathElement>('.folder-front')!, [
-      { transform: expanded ? 'none' : 'translateX(1px) skewX(-9deg)' },
-      { transform: expanded ? 'translateX(1px) skewX(-9deg)' : 'none' },
-    ], { duration: 190, easing: 'cubic-bezier(.2,.7,.2,1)' });
-    if (expanded) animateMotion(this, item.group, [
-      { opacity: full ? .6 : .85, transform: `translateY(${full ? -4 : 0}px)`, clipPath: full ? 'inset(0 0 100% 0)' : 'inset(0)' },
-      { opacity: 1, transform: 'translateY(0)', clipPath: 'inset(0)' },
-    ], { duration: full ? 230 : 110, easing: 'cubic-bezier(.2,.7,.2,1)' });
-    this.emit('expand', { values: this.expanded });
+    if (expansionChanged) {
+      const tip = item.marker.querySelector<HTMLElement>('.branch-tip')!;
+      const closedAngle = rtl ? 135 : -45;
+      animateMotion(this, tip, [
+        { transform: `rotate(${expanded ? closedAngle : 45}deg)` },
+        { transform: `rotate(${expanded ? 45 : closedAngle}deg)` },
+      ], { duration: full ? 180 : 100, easing: 'ease-out' });
+      if (full) animateMotion(this, item.marker.querySelector<SVGPathElement>('.folder-front')!, [
+        { transform: expanded ? 'none' : 'translateX(1px) skewX(-9deg)' },
+        { transform: expanded ? 'translateX(1px) skewX(-9deg)' : 'none' },
+      ], { duration: 190, easing: 'cubic-bezier(.2,.7,.2,1)' });
+      if (expanded) animateMotion(this, item.group, [
+        { opacity: full ? .6 : .85, transform: `translateY(${full ? -4 : 0}px)`, clipPath: full ? 'inset(0 0 100% 0)' : 'inset(0)' },
+        { opacity: 1, transform: 'translateY(0)', clipPath: 'inset(0)' },
+      ], { duration: full ? 230 : 110, easing: 'cubic-bezier(.2,.7,.2,1)' });
+    }
+    // No state or animation writes after events: quiet consumer overrides win.
+    if (selectionChanged) this.emit('change', { value });
+    if (expansionChanged) this.emit('expand', { values });
   }
   private keydown(event: KeyboardEvent): void {
     const target = event.target instanceof HTMLElement ? event.target : null;
@@ -272,13 +279,14 @@ export class KomaTree extends KomaElement {
       case 'ArrowUp': next = visible[Math.max(index - 1, 0)]; break;
       case 'Home': next = visible[0]; break;
       case 'End': next = visible[visible.length - 1]; break;
-      case 'Enter': case ' ': this.selectItem(item); break;
+      case 'Enter': this.activateItem(item, true, Boolean(item.node.children?.length)); break;
+      case ' ': this.activateItem(item, true, false); break;
       default:
         if (event.key === forward) {
-          if (item.node.children?.length && !this.expandedValues.has(item.node.value)) this.toggleExpanded(item);
+          if (item.node.children?.length && !this.expandedValues.has(item.node.value)) this.activateItem(item, false, true);
           else next = visible.find(candidate => candidate.parent === item.node.value);
         } else if (event.key === backward) {
-          if (item.node.children?.length && this.expandedValues.has(item.node.value)) this.toggleExpanded(item);
+          if (item.node.children?.length && this.expandedValues.has(item.node.value)) this.activateItem(item, false, true);
           else {
             let parent = item.parent === null ? undefined : this.entries.get(item.parent);
             while (parent?.node.disabled) parent = parent.parent === null ? undefined : this.entries.get(parent.parent);

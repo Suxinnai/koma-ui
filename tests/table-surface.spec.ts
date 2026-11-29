@@ -31,11 +31,27 @@ for (const width of [320, 390, 842, 1440]) {
     await table.scrollIntoViewIfNeeded();
     await expect(table.getByRole('columnheader')).toHaveCount(3);
     await tableFits(page);
+    const columnWidths = await table.locator('th').evaluateAll(cells => cells.map(cell => cell.getBoundingClientRect().width));
+    expect(await table.locator('th button').evaluateAll(buttons => buttons.every(button => {
+      const labelElement = button.querySelector('.header-label')!;
+      const label = labelElement.getBoundingClientRect();
+      const marker = button.querySelector('.marker')!.getBoundingClientRect();
+      const text = document.createRange();
+      text.selectNodeContents(labelElement);
+      return text.getClientRects().length === 1 && Math.abs(label.top + label.height / 2 - marker.top - marker.height / 2) < 1;
+    }))).toBe(true);
+    expect(await table.locator('tbody tr td:first-child, tbody button').evaluateAll(cells => cells.every(cell => {
+      const range = document.createRange();
+      range.selectNodeContents(cell);
+      return range.getClientRects().length === 1;
+    }))).toBe(true);
     const detail = table.getByRole('button', { name: '纸上计划的详情', exact: true });
     await detail.click();
     await expect(detail).toHaveAttribute('aria-expanded', 'true');
     await expect(table.getByText('整理需求，留下下一步的空间。', { exact: true })).toBeVisible();
     await tableFits(page);
+    const expandedWidths = await table.locator('th').evaluateAll(cells => cells.map(cell => cell.getBoundingClientRect().width));
+    expect(expandedWidths.every((width, index) => Math.abs(width - columnWidths[index]!) < 1)).toBe(true);
     await detail.click();
     await expect(detail).toHaveAttribute('aria-expanded', 'false');
   });
@@ -46,6 +62,62 @@ test('compact dark ledger keeps all three cells and actions inside its card', as
   await page.getByLabel('选择预览密度').selectOption('compact');
   await page.locator('#component-table').scrollIntoViewIfNeeded();
   await tableFits(page);
+});
+
+test('native columns give text room while keeping numbers compact and aligned', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 780 });
+  await page.goto('/tests/data-fixture.html');
+  await expect(page.locator('body')).toHaveAttribute('data-data-ready', 'true');
+  const table = page.locator('#table');
+  await table.evaluate(element => {
+    const consumer = element as KomaTable;
+    consumer.style.inlineSize = '320px';
+    consumer.columns = [
+      { key: 'title', label: 'Consumer work item with a descriptive heading', sortable: true },
+      { key: 'quantity', label: 'Qty', align: 'end', sortable: true },
+      { key: 'command', label: 'Action', render: () => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = 'Open';
+        return button;
+      } },
+    ];
+    consumer.rows = [
+      { id: 'one', title: 'Quarterly planning', quantity: 1234 },
+      { id: 'two', title: 'Design review', quantity: 7 },
+    ];
+  });
+  const layout = await table.evaluate(element => {
+    const root = element.shadowRoot!;
+    const widths = [...root.querySelectorAll('th')].map(cell => cell.getBoundingClientRect().width);
+    const numeric = [...root.querySelectorAll<HTMLElement>('td[data-numeric]')];
+    const ends = numeric.map(cell => {
+      const range = document.createRange();
+      range.selectNodeContents(cell);
+      return range.getBoundingClientRect().right;
+    });
+    const region = root.querySelector<HTMLElement>('[part="region"]')!;
+    const label = root.querySelector('.header-label')!;
+    const marker = root.querySelector('.marker')!.getBoundingClientRect();
+    const labelBounds = label.getBoundingClientRect();
+    const labelText = document.createRange();
+    labelText.selectNodeContents(label);
+    return {
+      textWidth: widths[0]!, numericWidth: widths[1]!, actionWidth: widths[2]!,
+      aligned: Math.abs(ends[0]! - ends[1]!) < 1,
+      tabular: numeric.every(cell => getComputedStyle(cell).fontVariantNumeric.includes('tabular-nums')),
+      headerWraps: labelText.getClientRects().length > 1,
+      markerAdjacent: marker.left >= labelBounds.right && Math.abs(labelBounds.top + labelBounds.height / 2 - marker.top - marker.height / 2) < 1,
+      overflow: region.scrollWidth - region.clientWidth,
+    };
+  });
+  expect(layout.textWidth).toBeGreaterThan(layout.numericWidth * 1.5);
+  expect(layout.textWidth).toBeGreaterThan(layout.actionWidth);
+  expect(layout.aligned).toBe(true);
+  expect(layout.tabular).toBe(true);
+  expect(layout.headerWraps).toBe(true);
+  expect(layout.markerAdjacent).toBe(true);
+  expect(layout.overflow).toBe(0);
 });
 
 test('explicitly wide public table parts remain genuinely scrollable', async ({ page }) => {

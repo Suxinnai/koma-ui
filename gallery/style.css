@@ -66,8 +66,23 @@ pre, code, .mono, .eyebrow, .card-number, .version, .art-caption, .release-label
 .display-controls { display: flex; gap: 13px; align-items: center; }
 .select-control { display: flex; align-items: center; gap: 6px; font-size: 12px; }
 .select-control > span { color: var(--muted); }
-.select-control select { border: 0; background: transparent; min-height: 44px; padding: 6px 4px; cursor: pointer; font-size: 12px; }
+.select-control select { border: 1px solid transparent; border-radius: 4px 7px 4px 5px; background: transparent; min-height: 44px; padding: 6px 4px; cursor: pointer; font-size: 12px; }
+.select-control select:hover { border-color: var(--line); background: var(--surface-subtle); }
+.select-control select:focus-visible { outline-offset: 2px; }
 .select-control option { background: var(--surface); color: var(--ink); }
+@supports (appearance: base-select) {
+  .select-control select, .select-control select::picker(select) { appearance: base-select; }
+  .select-control select { align-items: center; gap: 9px; }
+  .select-control select:open { border-color: var(--ink); background: var(--surface); }
+  .select-control select::picker-icon { content: ''; inline-size: 7px; block-size: 7px; border-inline-end: 1.5px solid currentColor; border-block-end: 1.5px solid currentColor; color: var(--ink); rotate: 45deg; translate: 0 -2px; }
+  .select-control select:open::picker-icon { rotate: 225deg; translate: 0 2px; }
+  .select-control select::picker(select) { min-inline-size: max(8rem, anchor-size(width)); max-inline-size: calc(100vw - 24px); max-block-size: min(320px, 45dvh); margin-block: 7px; padding: 5px; border: 1.5px solid var(--ink); border-radius: 5px 9px 6px 5px; background: var(--surface); color: var(--ink); font: inherit; box-shadow: 3px 4px 0 color-mix(in srgb, var(--ink) 18%, transparent), 0 9px 22px color-mix(in srgb, var(--ink) 8%, transparent); overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+  .select-control option { min-block-size: 44px; padding: 9px 12px; gap: 12px; border: 1px solid transparent; border-radius: 4px; background: transparent; font-weight: 500; white-space: nowrap; cursor: pointer; }
+  .select-control option:checked { background: color-mix(in srgb, var(--accent) 27%, var(--surface)); border-color: color-mix(in srgb, var(--ink) 24%, transparent); font-weight: 650; }
+  .select-control option:is(:hover, :focus) { background: color-mix(in srgb, var(--accent) 30%, var(--surface)); border-color: var(--strong-line); color: var(--ink); outline: none; }
+  .select-control option::checkmark { content: ''; order: 1; flex: 0 0 6px; inline-size: 6px; block-size: 10px; margin-inline: auto 3px; border-inline-end: 2px solid var(--ink); border-block-end: 2px solid var(--ink); rotate: 42deg; opacity: 0; }
+  .select-control option:checked::checkmark { opacity: 1; }
+}
 .toolbar-divider { background: var(--line); width: 1px; height: 16px; }
 main { padding: 0 44px; max-width: 1660px; margin: 0 auto; }
 
@@ -216,13 +231,10 @@ h2 { font-size: clamp(25px, 2.3vw, 33px); letter-spacing: -1px; line-height: 1.4
   .sidebar { padding-inline: 20px; }.main-nav { gap: 10px; }.nav-link { font-size: 11px; }.topbar { padding-inline: 20px; }.topbar .breadcrumb { display: none; }.display-controls { margin-left: 0; justify-content: space-between; width: 100%; gap: 6px; }.select-control { font-size: 12px; gap: 8px; }.select-control select { font-size: 12px; }.select-control > span { font-size: 11px; }main { padding-inline: 20px; }.hero { grid-template-columns: minmax(0, 1fr); gap: 25px; padding: 30px 0; }h1 { font-size: 58px; letter-spacing: -2.5px; }.hero .eyebrow { font-size: 8px; }.hero-description { font-size: 13px; margin-top: 21px; }.hero-actions { margin-top: 22px; gap: 24px; }.hero-status { font-size: 11px; }.hero-metrics { margin-top: 20px; gap: 23px; font-size: 11px; }.hero-metrics strong { font-size: 25px; }.hero-art { min-height: 245px; max-width: 360px; justify-self: center; }.art-caption { font-size: 7px; }.specimen-board { top: 28px; width: 90%; padding: 17px 20px; transform: translateX(-50%) rotate(-3deg); }.specimen-title { margin-top: 18px; font-size: 26px; }.specimen-controls { margin-block: 19px; }.specimen-pill { font-size: 11px; padding: 9px 12px; }.specimen-top { font-size: 8px; }.specimen-line { font-size: 7px; padding-top: 9px; }.chip-one { top: 15px; right: -2px; }.chip-two { bottom: -9px; font-size: 9px; }.manifest-strip { display: grid; grid-template-columns: 1fr 1fr; gap: 9px 16px; padding-block: 15px; font-size: 10px; }.token-bench p { font-size: 11px; }.accent-options { gap: 1px; }.accent-options button { padding-inline: 7px; font-size: 10px; gap: 5px; }.accent-swatch { width: 12px; height: 12px; }.section-heading { align-items: flex-start; }.section-heading h2 { font-size: 25px; }.section-aside { font-size: 10px; max-width: 114px; padding-top: 4px; }.section-heading .eyebrow { font-size: 8px; }.collection-toolbar { margin-top: 20px; gap: 12px; }.category-filter { width: 100%; justify-content: flex-start; gap: 3px; }.filter-button { font-size: 12px; padding: 7px 10px; min-height: 40px; }.results-line > span { display: none; }.component-grid { grid-template-columns: minmax(0, 1fr); gap: 17px; }.card-heading { padding: 18px 20px 15px; }.card-heading h3 { font-size: 16px; }.card-preview { min-height: 185px; padding: 25px 22px; }.card-copy { padding: 18px 20px; }.card-copy h4 { font-size: 14px; }.card-copy p { font-size: 12px; }.card-footer { margin-inline: 20px; }.card-status { font-size: 11px; }.details-button, .code-button { font-size: 12px; min-height: 40px; }.workspace-top { padding-bottom: 18px; }.workspace-heading { align-items: flex-start; flex-wrap: wrap; }.workspace-heading h3 { font-size: 20px; }.workspace-toolbar { gap: 10px; flex-wrap: wrap; }.workspace-toolbar > koma-badge { display: none; }.workspace-toolbar koma-select { width: 165px; }.workspace-toolbar .small-text-button { margin-left: auto; font-size: 11px; }.workspace { padding: 18px; }.workspace-bottom { font-size: 11px; }.project-form-row { grid-template-columns: 1fr; }.project-form-actions { flex-wrap: wrap; }.form-side, .form-output { padding: 22px; }.panel-topline { font-size: 12px; }.form-actions { gap: 8px; }.form-actions koma-button::part(control) { font-size: 12px; padding-inline: 13px; }.form-rating { gap: 10px; }#form-data { font-size: 11px; min-height: 180px; }.output-heading { font-size: 11px; }.section-label { font-size: 9px; }.start-section { grid-template-columns: minmax(0, 1fr); margin-top: 40px; }.start-copy h2 { font-size: 34px; }.start-code pre { font-size: 12px; padding: 20px; }.footer { margin-inline: 20px; flex-wrap: wrap; gap: 10px; }.footer p { order: 3; flex-basis: 100%; font-size: 11px; }.footer > a:last-child { margin-left: auto; font-size: 12px; }.code-dialog, .component-dialog { width: calc(100% - 24px); max-height: calc(100dvh - 24px); padding: 20px; border-radius: 12px; }.dialog-heading h2 { font-size: 25px; }.dialog-heading .eyebrow { font-size: 8px; }.detail-preview { padding: 22px 16px; min-height: 220px; }.detail-preview .variant-row { gap: 14px; }#code-content { font-size: 11px; padding: 14px; }.dialog-footer { align-items: flex-start; flex-direction: column; gap: 12px; }.dialog-footer .accent-button { align-self: flex-end; }.api-table th, .api-table td { padding: 12px 7px; }.api-table tbody th { width: 37%; }.detail-api-heading { gap: 8px; }.detail-api-heading .small-text-button { font-size: 11px; }
 }
 @media (pointer: coarse) { .filter-button, .details-button, .code-button, .small-text-button { min-height: 44px; }:root[data-density="compact"] { --koma-control-height: 44px; } }
-.motion-studies { margin-bottom: 26px; }
 .study-toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px 20px; padding: 17px 0; border-top: 1px solid var(--line); }
 .study-toolbar .eyebrow { font-size: 10px; color: var(--ink); }
 #study-speed-note { margin-top: 5px; font-size: 11px; color: var(--muted); }
-.motion-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
 .motion-card { border-color: var(--strong-line); }
-.motion-card .card-number { font-size: 9px; letter-spacing: .04em; }
 .motion-card .card-preview { min-height: 310px; padding: 38px 20px 25px; gap: 23px; overflow: hidden; isolation: isolate; }
 .motion-card .slider-demo { max-width: 360px; }
 .motion-card .gesture-hint { max-width: 230px; text-align: center; color: var(--muted); font-size: 10px; line-height: 1.8; }
@@ -232,8 +244,7 @@ h2 { font-size: clamp(25px, 2.3vw, 33px); letter-spacing: -1px; line-height: 1.4
 .motion-card .card-copy h4 { font-size: 14px; }
 .motion-card .card-preview > koma-switch { margin-block: 18px; }
 :root[data-density="compact"] .motion-card .card-preview { min-height: 280px; }
-@media (max-width: 1250px) { .motion-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }.motion-grid .card-slider { grid-column: 1 / -1; } }
-@media (max-width: 720px) { .motion-grid { grid-template-columns: minmax(0, 1fr); }.motion-grid .card-slider { grid-column: auto; }.motion-card .card-preview { min-height: 285px; }.study-toolbar { align-items: flex-start; } }
+@media (max-width: 720px) { .motion-card .card-preview { min-height: 285px; }.study-toolbar { align-items: flex-start; } }
 .badge-demo, .alert-demo { display: grid; justify-items: center; gap: 18px; width: 100%; }
 .alert-demo > koma-alert { width: 100%; }
 .badge-demo .small-text-button, .alert-demo .small-text-button { color: var(--muted); font-size: 11px; }

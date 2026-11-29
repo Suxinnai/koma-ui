@@ -356,7 +356,7 @@ for (const width of [1440, 390]) {
     await search.fill('tabs');
     await expect(page.locator('#component-tabs')).toBeVisible();
     await expect(page.locator('#component-button')).toBeHidden();
-    await page.getByRole('button', { name: '反馈', exact: true }).click();
+    await page.getByRole('button', { name: '状态反馈', exact: true }).click();
     await expect(page.locator('#empty-state')).toBeVisible();
     await page.getByRole('button', { name: '清除筛选' }).click();
     await expect(page.locator('#component-button')).toBeVisible();
@@ -380,6 +380,27 @@ for (const width of [1440, 390]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
 }
+test('gallery percentage sliders advance in single percent steps', async ({ page }) => {
+  await page.goto('/');
+  await page.getByLabel('选择动效强度').selectOption('off');
+  const slider = page.locator('#demo-slider').getByRole('slider');
+  await slider.focus();
+  await slider.press('ArrowRight');
+  await expect(slider).toHaveValue('61');
+  await expect(page.locator('#status-slider')).toContainText('61%');
+  await slider.press('Home');
+  await slider.press('ArrowRight');
+  await expect(slider).toHaveValue('1');
+  await slider.press('End');
+  await slider.press('ArrowLeft');
+  await expect(slider).toHaveValue('99');
+  await page.getByRole('button', { name: '探索 Slider 的状态与用法', exact: true }).click();
+  const stateSlider = page.locator('#detail-preview').getByRole('slider');
+  await stateSlider.focus();
+  await stateSlider.press('ArrowRight');
+  await expect(stateSlider).toHaveValue('36');
+});
+
 
 test('gallery form reads real values and its labelled progress demo completes', async ({ page }) => {
   await page.goto('/');
@@ -396,7 +417,7 @@ test('gallery form reads real values and its labelled progress demo completes', 
   await form.getByRole('checkbox').uncheck();
   await form.getByRole('button', { name: '读取表单数据' }).click();
   await expect(async () => {
-    expect(Object.fromEntries(JSON.parse(await page.locator('#form-data').innerText()))).toEqual({ nickname: '原画师', email: 'artist@koma.dev', workspace: 'team', energy: '5', feeling: '5' });
+    expect(Object.fromEntries(JSON.parse(await page.locator('#form-data').innerText()))).toEqual({ nickname: '原画师', email: 'artist@koma.dev', workspace: 'team', energy: '1', feeling: '5' });
   }).toPass({ timeout: 3_000 });
   await form.getByRole('button', { name: '恢复默认' }).click();
   await expect(form.getByRole('textbox', { name: '怎么称呼你 *', exact: true })).toHaveValue('小可');

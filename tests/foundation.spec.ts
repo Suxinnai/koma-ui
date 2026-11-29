@@ -20,7 +20,8 @@ async function settleFrames(page: Page): Promise<void> {
 async function settleLayout(page: Page, selector: string): Promise<void> {
   await settleFrames(page);
   await page.locator(selector).evaluate(async element => {
-    await Promise.all(element.getAnimations({ subtree: true }).map(animation => animation.finished.catch(() => {})));
+    const animations = new Set([...element.getAnimations({ subtree: true }), ...(element.shadowRoot?.getAnimations() || [])]);
+    await Promise.all([...animations].map(animation => animation.finished.catch(() => {})));
   });
 }
 
@@ -378,6 +379,114 @@ test('bounded reflows animate real layout children without frames, style writes 
   await expect(page.locator('#owned-clicks')).toHaveText('1');
 });
 
+test('grid reflow starts at complete previous boxes, keeps glyphs unscaled and carries following content', async ({ page }) => {
+  await page.setViewportSize({ width: 1100, height: 900 });
+  await fixture(page);
+  await page.locator('#grid').evaluate(element => {
+    const first = element.firstElementChild as HTMLElement;
+    first.style.boxSizing = 'content-box';
+    first.style.padding = '9px 13px';
+    first.style.translate = '3px 1px';
+    const action = document.createElement('button');
+    action.id = 'grid-owned-action';
+    action.textContent = 'Keep grid focus';
+    first.append(action);
+    (element as HTMLElement).style.setProperty('--koma-motion-rate', '.15');
+  });
+  await page.locator('#grid-owned-action').focus();
+  const result = await page.locator('#grid').evaluate(async element => {
+    const children = [...element.children];
+    const originalStyles = children.map(child => child.getAttribute('style'));
+    const glyph = document.createRange();
+    glyph.setStart(children[0]!.firstChild!, 0);
+    glyph.setEnd(children[0]!.firstChild!, 1);
+    const snapshot = () => ({
+      boxes: children.map(child => {
+        const { x, y, width, height } = child.getBoundingClientRect();
+        return { x, y, width, height };
+      }),
+      follower: document.querySelector('#rtl-flex')!.getBoundingClientRect().top,
+      glyph: glyph.getBoundingClientRect().width,
+    });
+    const before = snapshot();
+    element.setAttribute('columns', '2');
+    const ready = Promise.withResolvers<void>();
+    requestAnimationFrame(() => requestAnimationFrame(() => ready.resolve()));
+    await ready.promise;
+    const animations = new Set([...element.getAnimations({ subtree: true }), ...element.shadowRoot!.getAnimations()]);
+    for (const animation of animations) { animation.pause(); animation.currentTime = 0; }
+    const start = snapshot();
+    for (const animation of animations) animation.currentTime = Number(animation.effect!.getTiming().duration) * .35;
+    const middle = snapshot();
+    for (const animation of animations) animation.finish();
+    const end = snapshot();
+    return {
+      before, start, middle, end, originalStyles,
+      styles: children.map(child => child.getAttribute('style')),
+      retained: children.every((child, index) => element.children[index] === child),
+    };
+  });
+  for (const [index, box] of result.before.boxes.entries()) {
+    for (const key of ['x', 'y', 'width', 'height'] as const) expect(Math.abs(result.start.boxes[index]![key] - box[key]), `${index} ${key}`).toBeLessThan(1);
+  }
+  expect(result.start.follower).toBeCloseTo(result.before.follower, 0);
+  expect(result.middle.follower).toBeGreaterThan(Math.min(result.before.follower, result.end.follower) + .1);
+  expect(result.middle.follower).toBeLessThan(Math.max(result.before.follower, result.end.follower) - .1);
+  const widths = [result.before.boxes[0]!.width, result.end.boxes[0]!.width];
+  expect(result.middle.boxes[0]!.width).toBeGreaterThan(Math.min(...widths) + .1);
+  expect(result.middle.boxes[0]!.width).toBeLessThan(Math.max(...widths) - .1);
+  expect(result.middle.glyph).toBeCloseTo(result.before.glyph, 1);
+  expect(result.styles).toEqual(result.originalStyles);
+  expect(result.retained).toBe(true);
+  await expect(page.locator('#grid-owned-action')).toBeFocused();
+  expect(await gridColumns(page)).toBe(2);
+});
+
+for (const direction of ['ltr', 'rtl']) {
+  test(`grid reversal resumes its current boxes and responsive resize releases all effects in ${direction}`, async ({ page }) => {
+    await page.setViewportSize({ width: 1100, height: 900 });
+    await fixture(page);
+    const grid = page.locator('#grid');
+    await grid.evaluate((element, direction) => {
+      element.setAttribute('dir', direction);
+      (element as HTMLElement).style.setProperty('--koma-motion-rate', '.15');
+    }, direction);
+    const result = await grid.evaluate(async element => {
+      const children = [...element.children];
+      const snapshot = () => children.map(child => {
+        const { x, y, width, height } = child.getBoundingClientRect();
+        return { x, y, width, height };
+      });
+      element.setAttribute('columns', '2');
+      const started = Promise.withResolvers<void>();
+      requestAnimationFrame(() => requestAnimationFrame(() => started.resolve()));
+      await started.promise;
+      const previous = new Set([...element.getAnimations({ subtree: true }), ...element.shadowRoot!.getAnimations()]);
+      for (const animation of previous) {
+        animation.pause();
+        animation.currentTime = Number(animation.effect!.getTiming().duration) * .35;
+      }
+      const before = snapshot();
+      element.setAttribute('columns', '3');
+      const reversed = Promise.withResolvers<void>();
+      requestAnimationFrame(() => requestAnimationFrame(() => reversed.resolve()));
+      await reversed.promise;
+      const current = new Set([...element.getAnimations({ subtree: true }), ...element.shadowRoot!.getAnimations()]);
+      for (const animation of current) { animation.pause(); animation.currentTime = 0; }
+      return { before, start: snapshot(), cancelled: [...previous].every(animation => animation.playState === 'idle') };
+    });
+    expect(result.cancelled).toBe(true);
+    for (const [index, box] of result.before.entries()) {
+      for (const key of ['x', 'y', 'width', 'height'] as const) expect(Math.abs(result.start[index]![key] - box[key]), `${index} ${key}`).toBeLessThan(1);
+    }
+    await page.setViewportSize({ width: 700, height: 900 });
+    await expect.poll(() => grid.evaluate(element => new Set([...element.getAnimations({ subtree: true }), ...element.shadowRoot!.getAnimations()]).size)).toBe(0);
+    expect(await gridColumns(page)).toBe(3);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  });
+}
+
+
 test('layout cleanup owns detached child effects and reconnects quietly, with a bounded large-child fallback', async ({ page }) => {
   await fixture(page);
   const grid = page.locator('#grid');
@@ -388,15 +497,15 @@ test('layout cleanup owns detached child effects and reconnects quietly, with a 
   await settleFrames(page);
   expect(await grid.evaluate(element => element.getAnimations({ subtree: true }).length)).toBeGreaterThan(0);
   const removed = await grid.evaluate(async element => {
-    const animation = element.getAnimations({ subtree: true })[0];
-    const child = (animation.effect as KeyframeEffect).target!;
+    const child = element.children[1]!;
+    const animation = child.getAnimations()[0]!;
     child.remove();
     const { promise, resolve } = Promise.withResolvers<void>();
     requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
     await promise;
-    return { animation: animation.playState, remaining: child.getAnimations({ subtree: true }).length };
+    return { animation: animation.playState, remaining: child.getAnimations({ subtree: true }).length, surface: element.shadowRoot!.getAnimations().length };
   });
-  expect(removed).toEqual({ animation: 'idle', remaining: 0 });
+  expect(removed).toEqual({ animation: 'idle', remaining: 0, surface: 0 });
   await grid.evaluate(element => {
     element.remove();
     element.setAttribute('columns', '2');

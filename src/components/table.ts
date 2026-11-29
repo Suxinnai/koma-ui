@@ -27,32 +27,33 @@ export class KomaTable<T extends Record<string, unknown> = Record<string, unknow
   protected override styles = `
     :host { display: block; width: 100%; min-width: 0; }
     .region { position: relative; width: 100%; max-width: 100%; overflow-x: auto; overscroll-behavior-inline: contain; border: 1.5px solid var(--_ink); border-radius: 7px 11px 6px 9px; background: var(--_paper); scrollbar-width: thin; scrollbar-color: var(--_muted) var(--_paper); }
-    table { width: 100%; table-layout: fixed; border-collapse: collapse; text-align: start; font-size: var(--_font); }
+    table { width: 100%; table-layout: auto; border-collapse: collapse; text-align: start; font-size: var(--_font); }
     caption { position: relative; padding: 15px 12px 16px; text-align: start; font-weight: 750; line-height: 1.5; overflow-wrap: anywhere; }
     caption::after { content: ''; position: absolute; inset-inline-start: 12px; bottom: 5px; width: 28px; height: 3px; border-radius: 50% 18% 40% 20%; background: var(--_accent); border-block-end: 1px solid var(--_ink); }
     .caption-mark { display: inline-block; width: 18px; height: 20px; margin-inline-end: 8px; vertical-align: -.25em; fill: none; stroke: var(--_ink); stroke-width: 1.25; stroke-linecap: round; stroke-linejoin: round; }
-    th, td { min-width: 0; padding: 10px 10px; border-block-start: 1px solid var(--_line); text-align: start; vertical-align: middle; overflow-wrap: anywhere; line-height: 1.55; }
+    th, td { min-width: 0; padding: 10px 8px; border-block-start: 1px solid var(--_line); text-align: start; vertical-align: baseline; overflow-wrap: anywhere; line-height: 1.55; }
     th { position: relative; background: color-mix(in srgb, var(--_accent) 8%, var(--_paper)); font-size: .88em; font-weight: 700; white-space: normal; border-block-start: 1px solid var(--_ink); border-block-end: 1px solid var(--_ink); }
     th[aria-sort='ascending'], th[aria-sort='descending'] { background: color-mix(in srgb, var(--_accent) 18%, var(--_paper)); }
     td > * { max-inline-size: 100%; min-inline-size: 0; }
-    td[data-numeric] { font-variant-numeric: tabular-nums; }
+    td[data-numeric] { inline-size: 1%; font-variant-numeric: tabular-nums; white-space: nowrap; }
     tbody tr { transform-origin: center; }
     tbody tr:focus-within { background: color-mix(in srgb, var(--_accent) 12%, var(--_paper)); }
     tbody tr:last-child td { border-block-end: 0; }
-    th button { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: inherit; gap: 4px 6px; max-width: 100%; min-height: var(--_height); padding: 0; border: 0; background: transparent; color: inherit; font: inherit; font-weight: inherit; cursor: pointer; text-align: inherit; }
+    th button { display: inline-flex; flex-wrap: nowrap; align-items: center; gap: 4px; max-inline-size: 100%; min-height: var(--_height); padding: 0; border: 0; background: transparent; color: inherit; font: inherit; font-weight: inherit; cursor: pointer; text-align: inherit; white-space: normal; }
     th button:hover { text-decoration: underline; text-decoration-color: var(--_ink); text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
-    .header-label { min-inline-size: 0; }
-    .marker { display: inline-grid; place-items: center; flex: 0 0 16px; width: 16px; height: 24px; color: var(--_muted); transform-origin: 50% 65%; }
-    .marker svg { width: 12px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+    .header-label { min-inline-size: 2.5em; overflow-wrap: normal; }
+    .marker { display: inline-grid; place-items: center; flex: 0 0 12px; width: 12px; height: 20px; color: var(--_muted); transform-origin: 50% 65%; }
+    .marker svg { width: 10px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
     .marker[data-direction='ascending'], .marker[data-direction='descending'] { color: var(--_ink); }
     .marker[data-direction='ascending'] .down, .marker[data-direction='descending'] .up { opacity: .18; }
-    td button { position: relative; max-inline-size: 100%; min-block-size: var(--_height); padding: 6px 9px; border: 1px solid var(--_ink); border-radius: 4px 6px 4px 5px; background: var(--_paper); color: var(--_ink); font: inherit; line-height: 1.4; white-space: normal; overflow-wrap: anywhere; box-shadow: 1px 2px 0 var(--_ink); cursor: pointer; }
+    td button { position: relative; max-inline-size: 100%; min-block-size: var(--_height); padding: 4px 8px; border: 1px solid var(--_ink); border-radius: 4px 6px 4px 5px; background: var(--_paper); color: var(--_ink); font: inherit; line-height: 1.4; white-space: normal; overflow-wrap: normal; box-shadow: 1px 2px 0 var(--_ink); cursor: pointer; }
     td button::after { content: ''; position: absolute; inset-block-start: 3px; inset-inline-end: 3px; width: 4px; height: 4px; border-block-start: 1px solid var(--_ink); border-inline-end: 1px solid var(--_ink); opacity: .3; pointer-events: none; }
     td button:hover:not(:disabled) { background: color-mix(in srgb, var(--_accent) 22%, var(--_paper)); }
     td button:active:not(:disabled) { box-shadow: inset 0 1px 0 var(--_ink); }
     td button:disabled { opacity: .5; }
     td a { color: inherit; text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }
-    td p { margin: 8px 0 0; padding-block-start: 7px; border-block-start: 1px dashed var(--_line); font-size: .9em; color: var(--_muted); }
+    /* Expanded prose follows its cell's width without renegotiating every column. */
+    td p { contain: inline-size; margin: 8px 0 0; padding-block-start: 7px; border-block-start: 1px dashed var(--_line); font-size: .92em; line-height: 1.65; color: var(--_muted); }
     .status { display: flex; align-items: center; gap: 12px; margin-block-start: 10px; padding: 14px 12px; border-inline-start: 2px solid var(--_line); color: var(--_muted); }
     .status-mark { flex: none; width: 30px; height: 34px; fill: none; stroke: var(--_muted); stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
     .status-mark .tab { fill: var(--_accent); stroke: var(--_ink); }

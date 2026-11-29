@@ -27,18 +27,21 @@ function find<T extends Element>(selector: string): T {
 }
 
 const grid = find<HTMLDivElement>('#gallery-component-grid');
-const motionGrid = find<HTMLDivElement>('#motion-grid');
-const motionStudies: Record<string, { label: string; hint: string }> = {
-  button: { label: '01 / STAMP', hint: '按住蓄力，松开落印。成功收尾可以单独试。' },
-  switch: { label: '02 / GEL', hint: '来回切换，看看胶冻如何拉伸和收住。' },
-  slider: { label: '03 / COMET', hint: '慢慢拖，再快速甩一下。速度决定尾迹。' },
+const gestureHints: Record<string, string> = {
+  button: '按住蓄力，松开落印。成功收尾可以单独试。',
+  switch: '来回切换，看看胶冻如何拉伸和收住。',
+  slider: '慢慢拖，再快速甩一下。速度决定尾迹。',
 };
 
+const categoryOrder = Object.keys(categoryLabels);
+const orderedExamples = [...examples].sort((left, right) => categoryOrder.indexOf(left.category) - categoryOrder.indexOf(right.category));
+let componentNumber = 0;
+
 // These previews are authored static markup, never interpolated user input.
-examples.forEach((example, index) => {
+orderedExamples.forEach(example => {
   const card = document.createElement('article');
-  const study = motionStudies[example.id];
-  card.className = `component-card card-${example.id}${study ? ' motion-card' : ''}`;
+  const gestureHint = gestureHints[example.id];
+  card.className = `component-card card-${example.id}${gestureHint ? ' motion-card' : ''}`;
   card.id = `component-${example.id}`;
   card.setAttribute('aria-labelledby', `title-${example.id}`);
   card.dataset.component = example.id;
@@ -46,7 +49,7 @@ examples.forEach((example, index) => {
   header.className = 'card-heading';
   const number = document.createElement('span');
   number.className = 'card-number';
-  number.textContent = study ? study.label : String(index + 1).padStart(2, '0');
+  number.textContent = String(++componentNumber).padStart(2, '0');
   const name = document.createElement('h3');
   name.id = `title-${example.id}`;
   name.textContent = example.name;
@@ -57,10 +60,10 @@ examples.forEach((example, index) => {
   const preview = document.createElement('div');
   preview.className = 'card-preview';
   preview.innerHTML = example.preview;
-  if (study) {
+  if (gestureHint) {
     const hint = document.createElement('p');
     hint.className = 'gesture-hint';
-    hint.textContent = study.hint;
+    hint.textContent = gestureHint;
     preview.append(hint);
   }
   const copy = document.createElement('div');
@@ -94,7 +97,7 @@ examples.forEach((example, index) => {
   details.addEventListener('click', () => openDetails(example, details));
   footer.append(status, details, code);
   card.append(header, preview, copy, footer);
-  (study ? motionGrid : grid).append(card);
+  grid.append(card);
 });
 initializeDataExamples(grid);
 
@@ -128,7 +131,12 @@ document.addEventListener('click', event => {
     icon?.setAttribute('label', next.label);
   } else if (button.hasAttribute('data-type-level')) {
     const heading = study.querySelector('[data-study-type]');
-    heading?.setAttribute('level', heading.getAttribute('level') === '3' ? '2' : '3');
+    if (!heading) return;
+    const level = heading.getAttribute('level') === '3' ? '2' : '3';
+    heading.setAttribute('level', level);
+    const label = study.querySelector('[data-type-status]');
+    if (label) label.textContent = `当前标签：<h${level}> · ${level === '2' ? '二级' : '三级'}标题`;
+    button.textContent = level === '2' ? '切为三级标题（H3）' : '切为二级标题（H2）';
   } else if (button.hasAttribute('data-divider-orientation')) {
     const divider = study.querySelector('koma-divider');
     divider?.setAttribute('orientation', divider.getAttribute('orientation') === 'vertical' ? 'horizontal' : 'vertical');
@@ -137,10 +145,20 @@ document.addEventListener('click', event => {
     space?.setAttribute('gap', space.getAttribute('gap') === 'sm' ? 'lg' : 'sm');
   } else if (button.hasAttribute('data-layout-direction')) {
     const flex = study.querySelector('koma-flex[data-study-flex]');
-    flex?.setAttribute('direction', flex.getAttribute('direction') === 'row' ? 'column' : 'row');
+    if (!flex) return;
+    const direction = flex.getAttribute('direction') === 'row' ? 'column' : 'row';
+    flex.setAttribute('direction', direction);
+    const label = study.querySelector('[data-layout-direction-status]');
+    if (label) label.textContent = direction === 'row' ? '当前：横排（row）' : '当前：纵排（column）';
+    button.textContent = direction === 'row' ? '切换为纵排' : '切换为横排';
   } else if (button.hasAttribute('data-layout-columns')) {
     const grid = study.querySelector('koma-grid[data-study-grid]');
-    grid?.setAttribute('columns', grid.getAttribute('columns') === '3' ? '2' : '3');
+    if (!grid) return;
+    const columns = grid.getAttribute('columns') === '3' ? '2' : '3';
+    grid.setAttribute('columns', columns);
+    const label = study.querySelector('[data-layout-columns-status]');
+    if (label) label.textContent = `当前设置：${columns} 列 · ${grid.children.length} 个项目`;
+    button.textContent = `切换为 ${columns === '3' ? '2' : '3'} 列`;
   } else if (button.hasAttribute('data-image-state')) {
     const image = study.querySelector('koma-image[data-study-image]');
     const failed = 'data:image/png,not-an-image';
@@ -276,18 +294,13 @@ const filterButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[
 function filterExamples(): void {
   const query = search.value.trim().toLocaleLowerCase('zh-CN');
   let count = 0;
-  let studiesVisible = false;
   examples.forEach((example) => {
     const searchable = `${example.name} ${example.title} ${example.description} ${example.keywords}`.toLocaleLowerCase('zh-CN');
     const visible = (category === 'all' || example.category === category) && (!query || searchable.includes(query));
     find<HTMLElement>(`#component-${example.id}`).hidden = !visible;
-    if (visible) {
-      count += 1;
-      if (motionStudies[example.id]) studiesVisible = true;
-    }
+    if (visible) count += 1;
   });
-  find<HTMLElement>('#motion-studies').hidden = count === 0;
-  motionGrid.hidden = !studiesVisible;
+  find<HTMLElement>('#preview-controls').hidden = count === 0;
   filterButtons.forEach((button) => {
     const active = button.dataset.category === category;
     button.classList.toggle('is-active', active);
@@ -350,7 +363,7 @@ motionControl.addEventListener('change', () => {
 const studySpeed = find<HTMLSelectElement>('#study-speed');
 studySpeed.addEventListener('change', () => {
   const slow = studySpeed.value === '0.35';
-  for (const preview of [motionGrid, grid, toast, find<HTMLElement>('#detail-preview')]) preview.style.setProperty('--koma-motion-rate', slow ? '.35' : '1');
+  for (const preview of [grid, toast, find<HTMLElement>('#detail-preview')]) preview.style.setProperty('--koma-motion-rate', slow ? '.35' : '1');
   find<HTMLElement>('#study-speed-note').textContent = slow ? '下一次操作以 0.35× 慢放，数值和表单仍立即生效。' : '展示区和状态预览可反复操作；慢放不影响组合工作台。';
 });
 

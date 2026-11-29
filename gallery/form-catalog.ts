@@ -2,7 +2,7 @@ import type { Example } from './catalog.js';
 
 export const formExamples: Example[] = [
   {
-    id: 'form', name: 'Form', title: '保留真正的原生表单', category: 'form',
+    id: 'form', name: 'Form', title: '保留真正的原生表单', category: 'input',
     description: '纸面字段、校验批注与明确的动作层次；仍由真正的原生 form 拥有值与提交。',
     preview: '<koma-form error-summary><form class="form-study" data-form-study><koma-form-item for="form-preview-name" label="项目名称" helper="试着清空标题，再点校验。" required><input id="form-preview-name" name="project" value="纸上计划"></koma-form-item><koma-space gap="sm"><koma-button type="submit" size="sm">校验并读取</koma-button><koma-button type="reset" size="sm" variant="secondary">恢复默认</koma-button></koma-space><output data-form-study-output class="study-result" role="status">只读取这份本地表单，不发送请求。</output></form></koma-form>',
     initial: '清空可看校验批注；有效提交会读取真实 FormData', keywords: 'form 原生表单 FormData 校验 错误汇总 controlled 受控',
@@ -32,7 +32,7 @@ export const formExamples: Example[] = [
     api: [['nativeForm', '直接的 light-DOM HTMLFormElement；不存在时为 null'], ['checkValidity() · reportValidity()', '委托原生方法；保留 invalid 与原生交互校验'], ['requestSubmit(submitter?) · reset()', '保留 submit/reset 事件与 preventDefault；无原生 form 时抛 InvalidStateError'], ['error-summary · summary-label', '可选错误汇总和可访问标题；不接管提交逻辑'], ['受控使用', '外部属性写入 + 原生/组件 input、change；.value 写入保持安静']],
   },
   {
-    id: 'form-item', name: 'FormItem', title: '一项字段，一份清楚的说明', category: 'form',
+    id: 'form-item', name: 'FormItem', title: '一项字段，一份清楚的说明', category: 'input',
     description: '用明确的 for 关联一个字段。原生字段使用同根 light-DOM 描述；KOMA 字段复用已有 label/helper/error 属性。',
     preview: '<koma-form-item for="item-preview-field" label="项目说明" helper="这一段提示与输入框真实关联。" required><input id="item-preview-field" name="details"></koma-form-item>',
     initial: '保留已有标签；只管理本组件添加的关联', keywords: 'form item label helper error 字段 布局 提示 关联',
@@ -50,7 +50,7 @@ export const formExamples: Example[] = [
     api: [['for', '显式目标 ID；只关联相同 DOM 根中的一个字段'], ['label · helper · error', '文字使用安全文本节点；保留消费者原有原生标签及描述'], ['required', '必填属性和视觉提示；移除时恢复目标原有值'], ['动态关联', '自动观察组件及局部父容器内的字段变动；跨局部容器移动后重设 for 或重连'], ['边界', '不同 shadow root 的 IDREF 不可互指；请把组件与原生目标放在同一根中']],
   },
   {
-    id: 'label', name: 'Label', title: '独立的字段标题', category: 'form',
+    id: 'label', name: 'Label', title: '独立的字段标题', category: 'input',
     description: '显式 for 提供实际的可访问名称、聚焦和激活；required 只呈现必填提示，不代替字段自身的 required。',
     preview: '<div class="label-study"><koma-checkbox id="label-preview-check" aria-label="同意公开这份草稿" required><span aria-hidden="true"></span></koma-checkbox><koma-label for="label-preview-check" required>同意公开这份草稿</koma-label></div>',
     initial: '点击标签，聚焦并切换真实复选框', keywords: 'label for required 可访问 标签 必填',

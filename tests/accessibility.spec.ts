@@ -11,6 +11,16 @@ for (const theme of ['light', 'dark']) {
     const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
     expect(result.violations).toEqual([]);
   });
+  for (const view of ['workspace', 'projects', 'project', 'icon-notes', 'link-notes']) {
+    test(`@a11y standalone ${view} page in ${theme}`, async ({ page }) => {
+      test.setTimeout(30_000);
+      await page.emulateMedia({ colorScheme: theme as 'light' | 'dark', reducedMotion: 'reduce' });
+      await page.goto(`/examples.html?view=${view}`);
+      await expect(page.locator('main h1')).toBeVisible();
+      const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+      expect(result.violations).toEqual([]);
+    });
+  }
 }
 
 test('@a11y invalid project form explains failure without losing input', async ({ page }) => {

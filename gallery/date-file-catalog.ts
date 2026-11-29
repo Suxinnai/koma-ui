@@ -2,7 +2,7 @@ import type { Example } from './catalog.js';
 
 export const dateFileExamples: Example[] = [
   {
-    id: 'date-picker', name: 'Date Picker', title: '翻开一张纸上日历', category: 'file',
+    id: 'date-picker', name: 'Date Picker', title: '翻开一张纸上日历', category: 'input',
     description: '原生日期分段编辑配上自绘六周日历；墨线翻月、青柠选日，范围与步长仍由真实日期输入校验。',
     preview: '<koma-date-picker name="date" label="计划日期" value="2026-11-20" min="2026-01-01" max="2026-12-31" helper="点击右侧展开纸历；可用方向键选日，提交 ISO 日期。"></koma-date-picker>',
     initial: '自绘纸历 + 原生分段编辑 · 选日立即生效', keywords: '日期 日历 date native browser locale ISO min max step required calendar',
@@ -15,7 +15,7 @@ export const dateFileExamples: Example[] = [
     api: [['value · .value', '默认 ISO 日期 / 当前字符串；无效日期规范化为空字符串'], ['min · max · step', '原生日期约束；step 单位为天'], ['required · readonly · disabled', '原生编辑、校验与表单语义；只读或禁用不打开面板'], ['input · change', '用户选日或清空各发一对；选择相同日期、程序赋值与重置静默'], ['日历键盘', 'F4 / Alt+↓ 打开；方向键 / Home / End / PageUp / PageDown 导航；Enter 选择；Escape 关闭'], ['公开 parts', 'field / control / label / helper / error / picker-trigger / picker-panel']],
   },
   {
-    id: 'time-picker', name: 'Time Picker', title: '一列一列，排好本地时间', category: 'file',
+    id: 'time-picker', name: 'Time Picker', title: '一列一列，排好本地时间', category: 'input',
     description: '纸面时分列与待选时间墨线，必要时展开秒和毫秒。应用才提交，取消不改值；原生分段编辑和范围步长继续有效。',
     preview: '<koma-time-picker name="time" label="开始时间" value="09:30" min="09:00" max="18:00" step="900" helper="每 15 分钟；面板中选择后点击应用，不转换时区。"></koma-time-picker>',
     initial: '自绘 24 小时时间列 · 草稿与已提交值分开', keywords: '时间 time native browser locale HH:mm seconds step milliseconds paper',
@@ -28,7 +28,7 @@ export const dateFileExamples: Example[] = [
     api: [['value · .value', '默认值 / 当前 HH:mm[:ss[.sss]] 本地时间字符串'], ['min · max · step', '原生本地时间约束；step 单位为秒，支持小数、any 和跨午夜范围'], ['helper · error', '关联说明 / 原生 customError；错误不锁死面板编辑'], ['input · change', '应用或清空后的值改变才发一对；草稿、取消、相同值和程序写入静默'], ['面板键盘', 'F4 / Alt+↓ 打开；上下 / Home / End 选值，左右切列；Escape 取消'], ['公开 parts', 'field / control / label / helper / error / picker-trigger / picker-panel']],
   },
   {
-    id: 'upload', name: 'Upload', title: '选择真实文件，不假装上传', category: 'file',
+    id: 'upload', name: 'Upload', title: '选择真实文件，不假装上传', category: 'input',
     description: '仅选择本地文件并列出文件名与大小。没有自动网络请求、虚构进度或成功状态；accept 只是客户端选择提示，不能代替服务端校验。',
     preview: '<koma-upload name="attachments" label="项目附件" accept=".txt,.pdf,image/*" multiple helper="仅本地选择。accept 不代替服务端的类型、内容与大小校验。"></koma-upload>',
     initial: '本地文件选择 · 文件仍需由你的真实表单或请求发送', keywords: '文件 附件 file upload local selection multipart FormData accept multiple remove clear',

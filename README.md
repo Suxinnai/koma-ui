@@ -36,19 +36,25 @@ npm run build
 
 | 类别 | 已提供的基础能力 |
 | --- | --- |
-| 操作、排版与布局 | Button、Icon、Typography、Link、Divider、Space、Flex、Grid |
-| 输入与选择 | Input、Textarea、Number Input、Checkbox、Radio、Switch、Select、Slider、Rating |
-| 日期与文件 | Date Picker、Time Picker、Upload（本地文件选择） |
-| 表单组织 | Form、FormItem、Label；帮助/错误说明与按需错误汇总 |
-| 导航 | Menu、Dropdown、Tabs、Breadcrumb、Pagination |
-| 展示与数据 | Avatar、Badge、Tag、Card、List、Image、Table、Tree、Accordion |
-| 反馈与浮层 | Alert、Toast、Loading、Skeleton、Progress、Empty、Dialog、Drawer、Tooltip、Popover、Popconfirm |
+| 通用基础 | Button、Icon、Typography |
+| 布局容器 | Divider、Space、Flex、Grid |
+| 导航 | Link、Menu、Dropdown、Tabs、Breadcrumb、Pagination |
+| 数据输入 | Form、FormItem、Label、Input、Textarea、Number Input、Checkbox、Radio、Switch、Select、Slider、Rating、Date Picker、Time Picker、Upload（本地文件选择） |
+| 数据展示 | Card、List、Table、Tree、Accordion、Avatar、Badge、Tag、Image |
+| 状态反馈 | Alert、Toast、Progress、Loading、Skeleton、Empty |
+| 浮层交互 | Dialog、Drawer、Popover、Tooltip、Popconfirm |
+
+目录按主要功能用途划分，每个组件只有一个主分类；抽象层级、业务领域和平台不混入主分类。Gallery 的全部组件使用同一网格，按上述分类顺序排列并连续编号；Button、Switch 和 Slider 保留原有演示，不再单独占用展示分区。
 
 不重复实现同义能力：Number Input 对应 InputNumber，Rating 对应 Rate，Accordion 对应 Collapse；Dialog/Modal、Toast/Message 各只有一个实现。Badge 是短状态标记；Tag 是分类/筛选标签，可有明确的移除按钮。Popover 容纳自由内容，Dropdown 组织菜单，Popconfirm 只请求确认意图，不执行业务。
 
 增强项不是基础覆盖承诺：未提供 Cascader、TreeSelect、Transfer、日期区间、可编辑 DataGrid、VirtualList、富文本、图表等。Table/Tree 为**非虚拟化**结构，调用方应对大数据分页或按需加载；不能把一次性渲染所有记录当作性能保证。
 
 所有组件的属性、公开部件、状态与可复制用法在 Gallery 的「状态与用法」中列出。数据驱动示例会真实设置属性，示例脚本不靠插入 HTML 字符串执行。
+
+Icon、Space、Breadcrumb、Link、Menu / Dropdown 的导航示例打开独立的 `examples.html?view=...` 页面：工作台、项目目录、分镜练习说明或使用指南。它们不再用无关页段冒充目的地；页面提供同一套层级导航、原生浏览器前进 / 后退及返回来源组件的链接。这些页面是只读示例，与组合工作台的临时编辑数据分开。生产构建包含组件总览和示例页面两个入口。
+
+默认水平书写布局中，Grid 的完整动效同步过渡真实卡片位置、宽高与容器高度，不用 scale 拉伸文字；中途切换列数从当前画面接续。节点、原生焦点与消费者行内样式保留，结束或取消后由原生 Grid 接管。子项超过 24 个时直接重排；轻柔模式只保留小幅位移，关闭动效或系统减动时立即到位。
 
 ## 一致的数据与状态契约
 
@@ -132,7 +138,7 @@ table.rows = [{ id: 'motion', title: '动作研究', frames: 24 }];
 
 示例执行明确的本地选择；完整的详情/编辑链路见 Gallery 工作台。`rowKey` 默认 `id`，行键和列键应唯一且稳定。排序不原地改变输入数组；纯排序保留已生成的真实单元格节点。显式设置 `.rows` 或 `.columns` 会重新计算渲染器，渲染器应返回新的节点，或由调用方按键管理节点缓存。
 
-默认表格使用固定布局与可换行单元格，普通三列无需横滚；真正的宽表可通过 `::part(table)` 显式设置 `min-inline-size`，在具名、可聚焦区域横向滚动。用户排序先更新真实行序，再播放墨标与行位过渡；代码设置 `.sort` 静默。列表、表格和树有明确空态。`loading` 只表达调用方传入的状态，不启动请求、不估算进度。Menu 保留原生按钮/链接；导航是否发生由真实 href 和消费者的 `preventDefault()` 决定。
+默认表格按内容分配列宽，数字使用等宽数字并保持紧凑；排序标与标题文字同行，长标题可按词换行。三列 Gallery 示例无需横滚，展开详情不挤动其他列；真正的宽表可通过 `::part(table)` 显式设置 `min-inline-size`，在具名、可聚焦区域横向滚动。用户排序先更新真实行序，再播放墨标与行位过渡；代码设置 `.sort` 静默。列表、表格和树有明确空态。`loading` 只表达调用方传入的状态，不启动请求、不估算进度。Menu 保留原生按钮/链接；导航是否发生由真实 href 和消费者的 `preventDefault()` 决定。
 
 ## 设计 Tokens 与样式覆盖
 
@@ -170,7 +176,7 @@ setMotion('subtle'); // full / subtle / off
 
 - 文本/日期/文件/选择控件保留原生键盘与编辑行为；Radio/Checkbox/Switch 使用真实 input。
 - Tabs 使用方向键及 Home/End；Accordion 有明确展开关系且折叠后 hidden/inert。
-- Menu/Dropdown 使用菜单键盘行为并跳过禁用项；Tree 的焦点与选择分开，Enter/空格选择。
+- Menu/Dropdown 使用菜单键盘行为并跳过禁用项；Tree 的焦点与选择分开。点击文件夹行或按 Enter 会选中并切换展开，点击箭头只展开 / 收起，空格只选中；左右方向键保持常规树导航。
 - Dialog/Drawer 使用原生模态、焦点限制和返回；关闭立即生效。Popover/Dropdown/Popconfirm 的 Escape 返回触发器，外部点击保留外部焦点。
 - Popconfirm 的 `confirm` 可取消，它不会执行删除等业务；警告/消息的朗读优先级按语义设置。
 
@@ -203,7 +209,7 @@ npm pack --dry-run
 
 Playwright 默认使用已安装的 Chromium。没有 Playwright 浏览器而本机有 Chrome 时，可设置 `KOMA_BROWSER_CHANNEL=chrome`；PowerShell 使用 `$env:KOMA_BROWSER_CHANNEL = 'chrome'`。测试服务自动运行于本地端口 4173。
 
-视觉基准面向 Windows + Chrome：明暗主题下的 390/1100px 组件材料表、390/1440px 真实 Gallery 三列表格，以及 390/1100px 打开的日期、时间、Drawer 和 Popconfirm 纸面。弹层快照固定测试时钟，交互测试仍验证运行时本地日期。只有有意改变外观并人工审阅差异后才运行 `npm run test:visual -- --update-snapshots`；随后不更新基准再比较一次，CI 不自动重写。跨平台须单独审核，不能把字体差异误认为已验证。
+视觉基准面向 Windows + Chrome：明暗主题下的 390/1100px 组件材料表、390/1440px 真实 Gallery 三列表格和网页外观下拉菜单，以及 390/1100px 打开的日期、时间、Drawer 和 Popconfirm 纸面。弹层快照固定测试时钟，交互测试仍验证运行时本地日期。只有有意改变外观并人工审阅差异后才运行 `npm run test:visual -- --update-snapshots`；随后不更新基准再比较一次，CI 不自动重写。跨平台须单独审核，不能把字体差异误认为已验证。
 
 CI 配置运行类型检查、生产构建、交互/a11y/视觉测试与打包预检，并在失败时上传报告。配置存在不代表远程 CI 已运行。组件要求现代浏览器的 Custom Elements、Shadow DOM、ElementInternals、native dialog/popover 和 Web Animations；Select 的 base-select 样式仅渐进增强，不支持时保留系统选择器。不提供有损 DOM 或表单 polyfill。
 

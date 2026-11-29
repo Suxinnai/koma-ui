@@ -61,25 +61,22 @@
         <section class="token-bench" aria-label="主题与交互设置"><div><span class="eyebrow">MAKE IT YOURS</span><p>你的强调色，你的节奏。</p></div><div class="accent-options" role="group" aria-label="强调色"><button type="button" data-accent="lime" aria-label="酸橙绿强调色" aria-pressed="true"><span class="accent-swatch swatch-lime"></span>酸橙</button><button type="button" data-accent="apricot" aria-label="杏橙强调色" aria-pressed="false"><span class="accent-swatch swatch-apricot"></span>杏橙</button><button type="button" data-accent="sky" aria-label="晴空蓝强调色" aria-pressed="false"><span class="accent-swatch swatch-sky"></span>晴空</button></div><code id="token-accent">--koma-accent: #d5f36b;</code></section>
 
         <section id="components" class="components-section" aria-labelledby="components-title">
-          <div class="section-heading"><div><p class="eyebrow">COMPONENTS / 01</p><h2 id="components-title">有性格，更要有完整的行为<span class="heading-period">.</span></h2></div><p class="section-aside">先试三个原创动作，再按能力查找。<br />状态、边界和 API 放在每个示例旁。</p></div>
+          <div class="section-heading"><div><p class="eyebrow">COMPONENTS / 01</p><h2 id="components-title">有性格，更要有完整的行为<span class="heading-period">.</span></h2></div><p class="section-aside">按功能用途浏览，每个组件只归一类。<br />状态、边界和 API 放在每个示例旁。</p></div>
           <div class="collection-toolbar">
             <div class="category-filter" role="group" aria-label="筛选组件类别">
               <button class="filter-button is-active" type="button" data-category="all" aria-pressed="true">全部 <span data-component-count>48</span></button>
-              <button class="filter-button" type="button" data-category="action" aria-pressed="false">操作</button>
-              <button class="filter-button" type="button" data-category="foundation" aria-pressed="false">基础与布局</button>
-              <button class="filter-button" type="button" data-category="input" aria-pressed="false">输入与选择</button>
-              <button class="filter-button" type="button" data-category="file" aria-pressed="false">日期与文件</button>
-              <button class="filter-button" type="button" data-category="form" aria-pressed="false">表单组织</button>
-              <button class="filter-button" type="button" data-category="overlay" aria-pressed="false">浮层</button>
-              <button class="filter-button" type="button" data-category="feedback" aria-pressed="false">反馈</button>
+              <button class="filter-button" type="button" data-category="foundation" aria-pressed="false">通用基础</button>
+              <button class="filter-button" type="button" data-category="layout" aria-pressed="false">布局容器</button>
               <button class="filter-button" type="button" data-category="navigation" aria-pressed="false">导航</button>
-              <button class="filter-button" type="button" data-category="display" aria-pressed="false">展示</button>
-              <button class="filter-button" type="button" data-category="data" aria-pressed="false">结构化数据</button>
+              <button class="filter-button" type="button" data-category="input" aria-pressed="false">数据输入</button>
+              <button class="filter-button" type="button" data-category="display" aria-pressed="false">数据展示</button>
+              <button class="filter-button" type="button" data-category="feedback" aria-pressed="false">状态反馈</button>
+              <button class="filter-button" type="button" data-category="overlay" aria-pressed="false">浮层交互</button>
             </div>
             <label class="search-field"><span aria-hidden="true">⌕</span><input type="search" id="component-search" placeholder="搜索组件…" aria-label="搜索组件名称或用途" autocomplete="off" /><kbd aria-hidden="true">/</kbd></label>
           </div>
           <div class="results-line"><p id="result-status" role="status">显示全部 48 个组件</p><span>实时交互 · 状态与 API · 可复制代码</span></div>
-          <div id="motion-studies" class="motion-studies"><div class="study-toolbar"><div><p class="eyebrow">MOTION / DETAIL</p><p id="study-speed-note" role="status">展示区和状态预览可反复操作；慢放不影响组合工作台。</p></div><label class="select-control"><span>演示速度</span><select id="study-speed" aria-label="选择动效演示速度"><option value="1">正常 1×</option><option value="0.35">慢放 0.35×</option></select></label></div><div id="motion-grid" class="motion-grid"></div></div>
+          <div id="preview-controls" class="study-toolbar"><div><p class="eyebrow">PREVIEW / INTERACTION</p><p id="study-speed-note" role="status">展示区和状态预览可反复操作；慢放不影响组合工作台。</p></div><label class="select-control"><span>演示速度</span><select id="study-speed" aria-label="选择动效演示速度"><option value="1">正常 1×</option><option value="0.35">慢放 0.35×</option></select></label></div>
           <div id="gallery-component-grid" class="component-grid"></div>
           <div id="empty-state" class="empty-state" hidden><span aria-hidden="true">⌕</span><h3>还没找到这个小组件</h3><p>换个关键词，或看看全部组件。</p><button id="clear-search" class="plain-button" type="button">清除筛选</button></div>
         </section>
@@ -123,7 +120,7 @@
                 <div class="form-fields"><koma-input name="nickname" label="怎么称呼你 *" value="小可" placeholder="输入你的名字" required maxlength="30" helper="重置会恢复初始值。"></koma-input><koma-input name="email" type="email" label="邮箱（选填）" placeholder="you@example.com" helper="试试输入不合法的邮箱并提交。"></koma-input></div>
                 <koma-radio name="workspace" label="工作方式" value="solo"><option value="solo" selected>独自专注</option><option value="team">一起创作</option></koma-radio>
                 <div class="form-setting"><span class="setting-label">灵感提醒</span><koma-switch name="notifications" label="开启灵感提醒" checked value="on"></koma-switch></div>
-                <koma-slider name="energy" label="今日能量" min="0" max="100" step="5" value="65" unit="%"></koma-slider>
+                <koma-slider name="energy" label="今日能量" min="0" max="100" step="1" value="65" unit="%"></koma-slider>
                 <div class="form-rating"><span class="setting-label">今天的手感</span><koma-rating name="feeling" label="今天的手感" value="4" max="5"></koma-rating></div>
                 <koma-checkbox name="remember" value="yes" checked>在这次演示中记录偏好</koma-checkbox>
                 <div class="form-actions"><koma-button variant="primary" type="submit">读取表单数据 <span aria-hidden="true">↗</span></koma-button><koma-button variant="ghost" type="reset">恢复默认</koma-button></div>
