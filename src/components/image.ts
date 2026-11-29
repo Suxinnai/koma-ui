@@ -134,7 +134,10 @@ export class KomaImage extends KomaElement {
   private setState(state: KomaImageState): void {
     this.imageState = state;
     this.setAttribute('data-state', state);
-    if (this.currentImage) this.currentImage.hidden = state !== 'loaded';
+    if (this.currentImage) {
+      this.currentImage.hidden = false;
+      this.currentImage.style.visibility = state === 'loaded' ? '' : 'hidden';
+    }
     this.query('.fallback').hidden = state === 'loaded';
     this.updateFallback();
   }

@@ -18,19 +18,23 @@ npm run check
 npm run build
 ```
 
-`dist/` 是独立 ES 模块、`.d.ts`、声明映射、源码映射与 `tokens.css`；`site/` 是 Gallery 生产站点。组件无运行时包依赖，Playwright、axe、TypeScript 和 Vite 仅用于开发。
+`dist/` 是独立 ES 模块、`.d.ts`、声明映射、源码映射与 `tokens.css`；`site/` 是 Gallery 生产站点。组件无运行时包依赖，Playwright、axe、TypeScript、Vite 和 esbuild 仅用于开发。
 
-通过 HTTP 服务访问构建结果，不使用 `file://`：
+组件库以标准 ES 模块导入。Vite 等支持 npm 包解析的应用可安装已发布的包后按需引入一个组件和主题：
+
+```sh
+npm install @koma-ui/core
+```
 
 ```html
-<link rel="stylesheet" href="./dist/tokens.css">
 <script type="module">
-  import './dist/index.js';
+  import '@koma-ui/core/components/button';
+  import '@koma-ui/core/tokens.css';
 </script>
 <koma-button>开始</koma-button>
 ```
 
-入口会注册全部自定义元素。只需要一个组件时，引入 `./dist/components/button.js`。构建后也可将本地项目作为 npm 的文件依赖安装；包入口为 `@koma-ui/core`、`@koma-ui/core/components/button` 和 `@koma-ui/core/tokens.css`。本仓库不包含框架包装器。
+**该包目前尚未发布到 npm**：上面的安装命令要等实际发布后才可用。现在可先 `npm run build:library` 并把本地项目作为 `file:` 依赖安装。每个 `@koma-ui/core/components/<name>` 入口只注册对应组件；默认入口 `@koma-ui/core` 注册全部组件。若不用能解析 npm 包的构建工具，需通过 HTTP 提供构建后的 ESM/CSS；目前没有公开 CDN 地址。
 
 ## 基础能力与语义边界
 
@@ -51,6 +55,13 @@ npm run build
 增强项不是基础覆盖承诺：未提供 Cascader、TreeSelect、Transfer、日期区间、可编辑 DataGrid、VirtualList、富文本、图表等。Table/Tree 为**非虚拟化**结构，调用方应对大数据分页或按需加载；不能把一次性渲染所有记录当作性能保证。
 
 所有组件的属性、公开部件、状态与可复制用法在 Gallery 的「状态与用法」中列出。数据驱动示例会真实设置属性，示例脚本不靠插入 HTML 字符串执行。
+
+每个组件的「代码」窗口提供两种形式，复制按钮始终复制当前所选形式：
+
+- **导入组件库**：短 HTML 片段，只导入当前组件入口和 tokens，再附最小示例标签。粘贴到支持 npm 包解析的项目 HTML 入口；需先安装组件包。
+- **完整源代码**：从真实组件源码生成未压缩实现，连同必要依赖、样式、tokens 和示例初始化内嵌到单个 HTML；保存为 `.html` 即可离线直接打开，不需安装组件库或额外打包。业务链接和表单提交地址仍需替换为自己的地址。
+
+`npm run build` 会同步生成 `site/source-examples/` 下全部组件的独立源码示例；源码窗口按需加载，不把所有完整实现塞进首页脚本。
 
 Icon、Space、Breadcrumb、Link、Menu / Dropdown 的导航示例打开独立的 `examples.html?view=...` 页面：工作台、项目目录、分镜练习说明或使用指南。它们不再用无关页段冒充目的地；页面提供同一套层级导航、原生浏览器前进 / 后退及返回来源组件的链接。这些页面是只读示例，与组合工作台的临时编辑数据分开。生产构建包含组件总览和示例页面两个入口。
 

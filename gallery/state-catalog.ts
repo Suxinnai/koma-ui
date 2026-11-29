@@ -30,8 +30,8 @@ export const stateExamples: Example[] = [
     description: '实际 img 负责加载；画框预留比例，失败时不露出损坏图标，也不会自行重试。',
     preview: `<div class="material-study image-study"><koma-image data-study-image data-example-src="${imageSource}" src="${imageSource}" alt="纸色背景上的青柠山形与墨色圆日" width="480" height="280"></koma-image><button class="study-action" type="button" data-image-state>加载失败 / 恢复图片</button></div>`,
     initial: '图片、等待和失败共用一个无障碍名称', keywords: 'image 图片 alt fit lazy fallback error load 内容图',
-    code: `<koma-image id="cover" src="/images/project-cover.webp"
-  alt="项目手绘封面" width="480" height="280"
+    code: `<koma-image id="cover" src="${imageSource}"
+  alt="纸色背景上的青柠山形与墨色圆日" width="480" height="280"
   loading="lazy" fit="cover"></koma-image>
 <script type="module">
   const image = document.querySelector('#cover');

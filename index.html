@@ -6,6 +6,9 @@
     <meta name="color-scheme" content="light dark" />
     <meta name="description" content="KOMA，一个有点戏、刚刚好的原创 Web Components 交互组件实验室。原生语义、轻量动效、自由组合。" />
     <title>KOMA — 有点戏，刚刚好。</title>
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="stylesheet" href="/src/tokens.css" />
     <link rel="stylesheet" href="/gallery/style.css" />
     <script type="module" src="/gallery/main.ts"></script>
@@ -176,7 +179,7 @@ npm run test:visual
     </div>
 
     <dialog id="component-details-dialog" class="component-dialog" aria-labelledby="detail-title" aria-describedby="detail-description"><div class="dialog-heading"><div><p class="eyebrow">DETAILS, NOT DEFAULTS.</p><h2 id="detail-title">组件状态</h2><code id="detail-tag"></code></div><button id="close-details" class="icon-button" type="button" aria-label="关闭状态与用法">×</button></div><p id="detail-description"></p><div id="detail-states" class="detail-state-tabs" role="tablist" aria-label="组件状态"></div><div id="detail-preview" class="detail-preview" role="tabpanel" tabindex="0"></div><p id="detail-note" class="detail-note"></p><div class="detail-api-heading"><h3>接口与约定</h3><button id="detail-code" class="small-text-button" type="button">查看完整代码 ↗</button></div><table class="api-table"><thead><tr><th scope="col">属性 / 方法</th><th scope="col">行为</th></tr></thead><tbody id="detail-api"></tbody></table></dialog>
-    <dialog id="code-dialog" class="code-dialog" aria-labelledby="code-title" aria-describedby="code-description"><div class="dialog-heading"><div><p class="eyebrow">TAKE A LITTLE KOMA</p><h2 id="code-title">组件代码</h2></div><button id="close-code" class="icon-button" type="button" aria-label="关闭代码对话框">×</button></div><p id="code-description">先 import 本地 dist/index.js 注册组件，再使用下面的代码。</p><textarea id="code-content" readonly spellcheck="false" aria-label="可复制的组件示例代码"></textarea><div class="dialog-footer"><p id="copy-status" role="status">可复制代码，或选中文字手动复制。</p><button id="copy-code" class="plain-button accent-button" type="button">复制代码 <span aria-hidden="true">↗</span></button></div></dialog>
+    <dialog id="code-dialog" class="code-dialog" aria-labelledby="code-title" aria-describedby="code-description"><div class="dialog-heading"><div><p class="eyebrow">TAKE A LITTLE KOMA</p><h2 id="code-title">组件代码</h2></div><button id="close-code" class="icon-button" type="button" aria-label="关闭代码对话框">×</button></div><div id="code-modes" class="detail-state-tabs code-mode-tabs" role="tablist" aria-label="代码模式"><button id="code-mode-import" type="button" role="tab" aria-selected="true" aria-controls="code-panel">导入组件库</button><button id="code-mode-source" type="button" role="tab" aria-selected="false" aria-controls="code-panel" tabindex="-1">完整源代码</button></div><div id="code-panel" role="tabpanel" aria-labelledby="code-mode-import" aria-busy="false"><p id="code-description">适用于 Vite 等支持 npm 包解析的项目：按需导入当前组件和 tokens；组件包发布后即可安装使用。</p><textarea id="code-content" readonly spellcheck="false" aria-label="可复制的组件示例代码"></textarea><button id="code-retry" class="plain-button" type="button" hidden>重试加载完整源代码</button></div><div class="dialog-footer"><p id="copy-status" role="status">可复制代码，或选中文字手动复制。</p><button id="copy-code" class="plain-button accent-button" type="button" disabled>复制代码 <span aria-hidden="true">↗</span></button></div></dialog>
     <koma-toast id="gallery-toast"></koma-toast>
     <div class="sr-only" id="page-status" role="status"></div>
   </body>

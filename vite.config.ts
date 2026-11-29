@@ -1,6 +1,8 @@
 import { defineConfig } from 'vite';
+import { componentSourcePlugin } from './build/component-source.js';
 
 export default defineConfig({
+  plugins: [componentSourcePlugin()],
   build: {
     outDir: 'site',
     emptyOutDir: true,

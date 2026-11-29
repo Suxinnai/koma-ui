@@ -18,6 +18,8 @@ import {
 import { examples, categoryLabels, type Category, type Example } from './catalog.js';
 import { bindWorkbench } from './workbench.js';
 import { initializeDataExamples } from './data-catalog.js';
+import { createLibrarySnippet } from './code-documents.js';
+
 
 
 function find<T extends Element>(selector: string): T {
@@ -369,18 +371,107 @@ studySpeed.addEventListener('change', () => {
 
 const dialog = find<HTMLDialogElement>('#code-dialog');
 const codeContent = find<HTMLTextAreaElement>('#code-content');
+const codeDescription = find<HTMLElement>('#code-description');
+const codePanel = find<HTMLElement>('#code-panel');
+const codeModeTabs = find<HTMLElement>('#code-modes');
+const codeModes = ['import', 'source'] as const;
+type CodeMode = typeof codeModes[number];
+const codeModeButtons = codeModes.map(mode => find<HTMLButtonElement>(`#code-mode-${mode}`));
+const retryCode = find<HTMLButtonElement>('#code-retry');
 const copyStatus = find<HTMLElement>('#copy-status');
 const copyButton = find<HTMLButtonElement>('#copy-code');
 let returnFocus: HTMLButtonElement | undefined;
+let codeExample: Example | undefined;
+let codeMode: CodeMode = 'import';
+let codeReady = false;
+let sourceRequest: AbortController | undefined;
 let copyVersion = 0;
+
+async function loadSourceCode(example: Example, request: AbortController, version: number): Promise<void> {
+  try {
+    const response = await fetch(new URL(`source-examples/${example.id}.html`, document.baseURI), { signal: request.signal });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const source = await response.text();
+    if (request.signal.aborted || version !== copyVersion || !dialog.open) return;
+    codeContent.value = source;
+    codeReady = true;
+    copyButton.disabled = false;
+    copyStatus.textContent = '完整源代码已就绪，可复制后保存为 .html 文件。';
+  } catch (error) {
+    if (request.signal.aborted || version !== copyVersion || !dialog.open) return;
+    copyStatus.textContent = `完整源代码加载失败（${error instanceof Error ? error.message : '网络请求未完成'}），请重试。`;
+    retryCode.hidden = false;
+  } finally {
+    if (sourceRequest === request) {
+      sourceRequest = undefined;
+      codePanel.setAttribute('aria-busy', 'false');
+    }
+  }
+}
+
+function selectCodeMode(mode: CodeMode): void {
+  const example = codeExample;
+  if (!example) return;
+  const version = ++copyVersion;
+  sourceRequest?.abort();
+  sourceRequest = undefined;
+  codeMode = mode;
+  codeReady = false;
+  codeContent.value = '';
+  copyButton.disabled = true;
+  retryCode.hidden = true;
+  codePanel.setAttribute('aria-busy', 'false');
+  codePanel.setAttribute('aria-labelledby', `code-mode-${mode}`);
+  codeModeButtons.forEach((button, index) => {
+    const selected = codeModes[index] === mode;
+    button.setAttribute('aria-selected', String(selected));
+    button.tabIndex = selected ? 0 : -1;
+  });
+  if (mode === 'import') {
+    codeDescription.textContent = '适用于 Vite 等支持 npm 包解析的项目。组件库当前尚未发布；现阶段需先构建本地包，再解析这些导入。';
+    codeContent.value = createLibrarySnippet(example);
+    codeReady = true;
+    copyButton.disabled = false;
+    copyStatus.textContent = '当前组件的导入代码已就绪。';
+    return;
+  }
+  codeDescription.textContent = '包含真实组件实现、必要依赖、设计 tokens 和示例初始化；复制并保存为 .html 即可离线直接打开，业务链接请替换为自己的地址。';
+  copyStatus.textContent = '正在加载完整源代码…';
+  codePanel.setAttribute('aria-busy', 'true');
+  sourceRequest = new AbortController();
+  void loadSourceCode(example, sourceRequest, version);
+}
+
+codeModeButtons.forEach((button, index) => {
+  button.addEventListener('click', () => {
+    const mode = codeModes[index];
+    if (mode && mode !== codeMode) selectCodeMode(mode);
+  });
+});
+codeModeTabs.addEventListener('keydown', event => {
+  const current = codeModeButtons.indexOf(event.target as HTMLButtonElement);
+  if (current < 0) return;
+  let next: number;
+  if (event.key === 'ArrowRight') next = (current + 1) % codeModes.length;
+  else if (event.key === 'ArrowLeft') next = (current - 1 + codeModes.length) % codeModes.length;
+  else if (event.key === 'Home') next = 0;
+  else if (event.key === 'End') next = codeModes.length - 1;
+  else return;
+  const mode = codeModes[next];
+  if (!mode) return;
+  event.preventDefault();
+  if (mode !== codeMode) selectCodeMode(mode);
+  codeModeButtons[next]?.focus();
+});
+retryCode.addEventListener('click', () => {
+  if (codeMode === 'source') selectCodeMode('source');
+});
+
 function openCode(example: Example, trigger: HTMLButtonElement): void {
   returnFocus = trigger;
-  copyVersion += 1;
+  codeExample = example;
   find<HTMLElement>('#code-title').textContent = `${example.name} / 示例代码`;
-  codeContent.value = example.code;
-  find<HTMLElement>('#code-description').textContent = '先 import 本地 dist/index.js 注册组件，再使用下面的完整示例。';
-  copyStatus.textContent = '先引入组件入口，再复制这段示例。';
-  copyButton.disabled = false;
+  selectCodeMode('import');
   dialog.showModal();
   find<HTMLButtonElement>('#close-code').focus();
 }
@@ -391,10 +482,19 @@ dialog.addEventListener('click', (event) => {
   if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) dialog.close();
 });
 dialog.addEventListener('close', () => {
+  if (dialog.open) return;
   copyVersion += 1;
+  sourceRequest?.abort();
+  sourceRequest = undefined;
+  codeExample = undefined;
+  codeReady = false;
+  codeContent.value = '';
+  copyButton.disabled = true;
+  codePanel.setAttribute('aria-busy', 'false');
   returnFocus?.focus();
 });
 copyButton.addEventListener('click', async () => {
+  if (!codeReady || !dialog.open || copyButton.disabled) return;
   const version = ++copyVersion;
   const source = codeContent.value;
   copyButton.disabled = true;
@@ -402,15 +502,15 @@ copyButton.addEventListener('click', async () => {
   try {
     if (!navigator.clipboard?.writeText) throw new Error('Clipboard unavailable');
     await navigator.clipboard.writeText(source);
-    if (version !== copyVersion) return;
-    copyStatus.textContent = '已复制这段示例代码。';
+    if (version !== copyVersion || !dialog.open) return;
+    copyStatus.textContent = `已复制${codeMode === 'source' ? '完整源代码' : '导入组件库代码'}。`;
   } catch {
-    if (version !== copyVersion) return;
+    if (version !== copyVersion || !dialog.open) return;
     copyStatus.textContent = '未能写入剪贴板。已选中代码，请按 Ctrl+C / ⌘C 手动复制。';
     codeContent.focus();
     codeContent.select();
   } finally {
-    if (version === copyVersion) copyButton.disabled = false;
+    if (version === copyVersion && dialog.open) copyButton.disabled = !codeReady;
   }
 });
 

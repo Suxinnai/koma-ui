@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>KOMA</title>
+  <path fill="#252d25" d="M14 6h32l14 14v29a11 11 0 0 1-11 11H14A11 11 0 0 1 3 49V17A11 11 0 0 1 14 6Z"/>
+  <path fill="#d5f36b" d="M14 3h29l14 14v29a11 11 0 0 1-11 11H14A11 11 0 0 1 3 46V14A11 11 0 0 1 14 3Z"/>
+  <path fill="#252d25" fill-opacity=".16" d="M43 3v10a4 4 0 0 0 4 4h10Z"/>
+  <path fill="#252d25" d="M16 16h9v13l12-13h11L33 32l16 16H37L25 35v13h-9Z"/>
+</svg>
