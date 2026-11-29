@@ -44,16 +44,30 @@ test('validation prevents mutation, correction commits once, cancel preserves ex
   const count = page.locator('#project-count');
   await page.locator('#new-project').getByRole('button').click();
   const form = page.locator('#project-form');
+  const titleField = form.locator('koma-input[name="title"]');
+  const title = form.getByRole('textbox', { name: '项目名称', exact: true });
+  const submit = form.getByRole('button', { name: '应用到本页' });
+  // The button submits after click dispatch. Wait for each native invalid event
+  // before changing the title so that submission validates the intended value.
+  await titleField.evaluate(field => {
+    let invalidAttempts = 0;
+    field.addEventListener('invalid', () => {
+      invalidAttempts += 1;
+      field.setAttribute('data-test-invalid-attempts', String(invalidAttempts));
+    });
+  });
   await form.getByRole('textbox', { name: '一句话说明', exact: true }).fill('校验失败后仍保留。');
-  await form.getByRole('button', { name: '应用到本页' }).click();
+  await submit.click();
+  await expect(titleField).toHaveAttribute('data-test-invalid-attempts', '1');
   await expect(count).toContainText('3 个项目');
-  await expect(form.getByRole('textbox', { name: '项目名称', exact: true })).toHaveAttribute('aria-invalid', 'true');
-  await form.getByRole('textbox', { name: '项目名称', exact: true }).fill('   ');
-  await form.getByRole('button', { name: '应用到本页' }).click();
+  await expect(title).toHaveAttribute('aria-invalid', 'true');
+  await title.fill('   ');
+  await submit.click();
+  await expect(titleField).toHaveAttribute('data-test-invalid-attempts', '2');
   await expect(count).toContainText('3 个项目');
   await expect(form.getByRole('textbox', { name: '一句话说明', exact: true })).toHaveValue('校验失败后仍保留。');
-  await form.getByRole('textbox', { name: '项目名称', exact: true }).fill('通过校验的新项目');
-  await form.getByRole('button', { name: '应用到本页' }).click();
+  await title.fill('通过校验的新项目');
+  await submit.click();
   await expect(count).toContainText('4 个项目');
   await expect(page.locator('#gallery-toast').getByRole('status')).toContainText('已添加本页项目');
   await expect(page.locator('#project-pagination')).toBeVisible();
@@ -61,7 +75,7 @@ test('validation prevents mutation, correction commits once, cancel preserves ex
   await expect(page.locator('#project-list')).toContainText('角色表情小集');
   await page.locator('#project-pagination').getByRole('button', { name: '上一页', exact: true }).click();
   await page.getByRole('button', { name: '编辑通过校验的新项目', exact: true }).click();
-  await form.getByRole('textbox', { name: '项目名称', exact: true }).fill('取消时不能保存');
+  await title.fill('取消时不能保存');
   await page.locator('#cancel-project').getByRole('button').click();
   await expect(page.locator('#project-list')).toContainText('通过校验的新项目');
   await expect(page.locator('#project-list')).not.toContainText('取消时不能保存');
