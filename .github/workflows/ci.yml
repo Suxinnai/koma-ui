@@ -7,13 +7,15 @@ on:
 
 jobs:
   chromium-windows:
-    runs-on: windows-latest
+    runs-on: windows-2025-vs2026
     timeout-minutes: 15
     env:
       KOMA_BROWSER_CHANNEL: chrome
+      # Match the hosted runner's fonts and regional formats to its reviewed snapshots.
+      KOMA_CI_SCREENSHOTS: '1'
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: '22.19.0'
           cache: npm
@@ -24,7 +26,7 @@ jobs:
       - run: npm run test:frameworks
       - run: npm test -- --workers=2
       - run: npm pack --dry-run
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: failure()
         with:
           name: browser-failures

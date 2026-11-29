@@ -1,5 +1,7 @@
 import { defineConfig } from '@playwright/test';
 
+const snapshotPlatform = process.env.KOMA_CI_SCREENSHOTS === '1' ? 'github-windows' : '{platform}';
+
 export default defineConfig({
   testDir: './tests',
   fullyParallel: true,
@@ -8,7 +10,8 @@ export default defineConfig({
     timeout: 3_000,
     toHaveScreenshot: { animations: 'disabled', caret: 'hide', scale: 'css' },
   },
-  snapshotPathTemplate: '{testDir}/__screenshots__/{platform}/{arg}{ext}',
+  snapshotPathTemplate: `{testDir}/__screenshots__/${snapshotPlatform}/{arg}{ext}`,
+  updateSnapshots: process.env.CI ? 'none' : undefined,
   outputDir: 'test-results',
   forbidOnly: Boolean(process.env.CI),
   workers: process.env.CI ? 2 : undefined,
